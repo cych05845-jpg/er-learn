@@ -22,15 +22,16 @@
   --t0:#3fd3bb; --t0-soft:#123f38; --t1:#7aa5ff; --t1-soft:#1a2b5c; --t2:#e07fdc; --t2-soft:#44194a; color-scheme:dark}
 header{background:linear-gradient(120deg,var(--ink) 0%,#3a3fa8 60%,var(--accent) 150%);color:#fff;border-radius:14px;padding:clamp(18px,3vw,30px)}
 header .eyebrow,header .lead,header .status{color:#e8ebff}
-#p0{--t:var(--t0);--ts:var(--t0-soft)} #p1{--t:var(--t1);--ts:var(--t1-soft)} #p2{--t:var(--t2);--ts:var(--t2-soft)} #p3{--t:var(--accent);--ts:var(--accent-soft)}
+#p0{--t:var(--t0);--ts:var(--t0-soft)} #p1{--t:var(--t1);--ts:var(--t1-soft)} #p2{--t:var(--t2);--ts:var(--t2-soft)} #p3{--t:var(--accent);--ts:var(--accent-soft)} #pS{--t:var(--p);--ts:var(--t0-soft)}
 .panel{border-top:6px solid var(--t);background:linear-gradient(135deg,var(--ts) 0%,var(--paper) 35%)}
 .panel .btn.primary{background:var(--t);border-color:var(--t);color:var(--paper)}
 .panel .box{border-left:4px solid var(--t)}
 .panel .box.ink{background:var(--ts);border-color:transparent;border-left:4px solid var(--t)}
-.tabs button:nth-child(1).on{color:var(--t0);border-top:3px solid var(--t0)} .tabs button:nth-child(1) i{background:var(--t0)}
-.tabs button:nth-child(2).on{color:var(--t1);border-top:3px solid var(--t1)} .tabs button:nth-child(2) i{background:var(--t1)}
-.tabs button:nth-child(3).on{color:var(--t2);border-top:3px solid var(--t2)} .tabs button:nth-child(3) i{background:var(--t2)}
-.tabs button:nth-child(4).on{color:var(--accent);border-top:3px solid var(--accent)} .tabs button:nth-child(4) i{background:var(--accent)}
+.tabs button[data-t="0"].on{color:var(--t0);border-top:3px solid var(--t0)} .tabs button[data-t="0"] i{background:var(--t0)}
+.tabs button[data-t="s"].on{color:var(--p);border-top:3px solid var(--p)} .tabs button[data-t="s"] i{background:var(--p)}
+.tabs button[data-t="1"].on{color:var(--t1);border-top:3px solid var(--t1)} .tabs button[data-t="1"] i{background:var(--t1)}
+.tabs button[data-t="2"].on{color:var(--t2);border-top:3px solid var(--t2)} .tabs button[data-t="2"] i{background:var(--t2)}
+.tabs button[data-t="3"].on{color:var(--accent);border-top:3px solid var(--accent)} .tabs button[data-t="3"] i{background:var(--accent)}
 footer .box:nth-child(1){border-top:4px solid var(--t0)} footer .box:nth-child(2){border-top:4px solid var(--t1)} footer .box:nth-child(3){border-top:4px solid var(--accent)}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -191,6 +192,7 @@ table{border-collapse:collapse;width:100%} th,td{border:1px solid var(--line);pa
 </div>
 <div class="tabs" id="tabs">
   <button class="on" data-t="0"><i>1·2</i>Ask + Acquire：拆 PICO、檢索</button>
+  <button data-t="s"><i>2+</i>Screen：AI 篩選標題摘要</button>
   <button data-t="1"><i>3</i>Appraise：讀懂 SoF 表</button>
   <button data-t="2"><i>4</i>Apply：證據變 Protocol</button>
   <button data-t="3"><i>5·6</i>Assess + 發表：檢索流程、稿件骨架、文獻核實</button>
@@ -208,6 +210,104 @@ table{border-collapse:collapse;width:100%} th,td{border:1px solid var(--line);pa
     <details class="box" style="margin-top:14px"><summary><h3 style="display:inline">這一步做什麼</h3></summary><div style="margin-top:8px"><ul><li>AI 把問題拆成 P / I / C / O，附英文關鍵字、同義詞與建議 MeSH</li><li>自動組成兩種搜尋式：一行版（一鍵在 Cochrane 執行）與 Search Manager 多行版（寫進報告）</li><li>一鍵開 Cochrane Library 與 PubMed（院內 IP 或 VPN 才有全文）</li><li>進 Cochrane 後記得看：search date、GRADE、撤稿標籤</li></ul></div></details>
   </div>
   <div class="out" id="o1"><div class="ph">結果會顯示在這裡：四張 PICO 卡、搜尋式、資料庫連結。</div></div>
+</section>
+
+<!-- Step 2+: AI title/abstract screening with validation -->
+<style>
+#pS.on{display:block}
+.scgrid{display:grid;gap:14px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+@media (max-width:820px){.scgrid{grid-template-columns:1fr}}
+.scstep{display:flex;gap:10px;align-items:baseline;margin-bottom:6px}
+.scstep b{font-family:var(--mono);background:var(--p);color:var(--paper);border-radius:50%;min-width:26px;height:26px;display:grid;place-items:center;font-size:13px}
+.scbar{height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin-top:10px}
+.scbar i{display:block;height:100%;width:0;background:var(--p);transition:width .3s}
+.scmet{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:8px}
+.scmet div{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.scmet div.key{border-top:4px solid var(--p)}
+.scmet b{display:block;font-family:var(--mono);font-size:22px}
+.scmet span{font-size:13px;color:var(--muted)}
+@media (max-width:600px){.scmet{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.scmx{display:grid;grid-template-columns:auto 1fr 1fr;gap:4px;font-size:14px;max-width:420px;margin-top:10px}
+.scmx div{padding:6px 8px;border-radius:6px;background:var(--paper);border:1px solid var(--line);text-align:center}
+.scmx .h{background:none;border:0;color:var(--muted)}
+.scmx .fn{background:var(--warn-soft);color:var(--warn);font-weight:700}
+.scf{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.scf button{border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:7px 14px;font-weight:600}
+.scf button.on{border-color:var(--p);color:var(--p);background:var(--t0-soft)}
+#scTbl td{font-size:14.5px} #scTbl td.t{min-width:220px}
+#scTbl tr.miss td{background:var(--warn-soft)}
+#scTbl select{font:inherit;padding:4px;border:1px solid var(--line);border-radius:6px;background:var(--paper);color:var(--fg)}
+.tg{display:inline-block;border-radius:6px;padding:1px 8px;font-size:13.5px;font-weight:700;white-space:nowrap}
+.tg.in{background:var(--t0-soft);color:var(--p)} .tg.ex{background:var(--bg);color:var(--muted);border:1px solid var(--line)}
+</style>
+<section class="panel" id="pS">
+  <div class="box ink" style="margin-bottom:14px">
+    <h3>檢索完有幾百篇？讓 AI 先看標題摘要，你來覆核</h3>
+    <p class="note" style="margin-top:4px">三步：① 放入檢索結果 ② 確認篩選條件 ③ 按「開始 AI 篩選」。每篇都會附上 AI 的理由。想知道 AI 準不準，就在「人工判斷」欄自己判幾十篇，下方會自動算出敏感度等指標（投稿前建議這樣驗證一次）。</p>
+  </div>
+  <div class="scgrid">
+    <div class="box">
+      <div class="scstep"><b>1</b><h3>放入檢索結果</h3></div>
+      <p class="note">PubMed：搜尋結果頁按 <b>Save</b> → Format 選 <b>PubMed</b> → Create file。也接受 RIS（EndNote、Zotero、Embase、Cochrane 匯出）或 CSV（欄位含 title、abstract，可加 label 欄填 include/exclude 當人工判斷）。</p>
+      <div class="row"><input type="file" id="scFile" accept=".nbib,.txt,.ris,.csv,.tsv" style="max-width:100%"></div>
+      <details style="margin-top:8px"><summary class="note" style="cursor:pointer">或直接貼上文字</summary>
+        <textarea id="scPaste" style="min-height:110px;margin-top:6px" placeholder="PMID- 12345678&#10;TI  - Title of the study...&#10;AB  - Abstract..."></textarea>
+        <div class="row"><button class="btn" id="scLoadPaste">載入貼上的內容</button></div>
+      </details>
+      <div class="row"><span class="note" id="scLoadNote">尚未載入文獻。</span><button class="btn" id="scClear" hidden>清除文獻</button></div>
+    </div>
+    <div class="box">
+      <div class="scstep"><b>2</b><h3>篩選條件</h3></div>
+      <label class="f">納入條件（PICO 與其他限制，中英文皆可）
+        <textarea id="scCrit" style="min-height:120px" placeholder="P：…&#10;I：…&#10;C：…&#10;O：…&#10;其他：研究設計、年份、語言、地區…"></textarea>
+      </label>
+      <div class="row"><button class="btn" id="scFromPico">從步驟 1 的 PICO 帶入</button></div>
+      <label class="chk"><input type="checkbox" id="scLen" checked><span>不確定就納入（建議）：摘要資訊不足時先留著，到全文再判斷，減少漏掉重要文章。</span></label>
+    </div>
+  </div>
+  <div class="box" style="margin-top:14px">
+    <div class="scstep"><b>3</b><h3>開始 AI 篩選</h3></div>
+    <div class="row">
+      <label class="note">要篩哪些<select id="scScope" style="margin-left:6px;padding:7px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--fg)">
+        <option value="todo">還沒篩過的</option><option value="all">全部重新篩</option><option value="lab">只篩我已判斷的（驗證用）</option></select></label>
+      <label class="note">重跑次數<select id="scIter" style="margin-left:6px;padding:7px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--fg)">
+        <option value="1">1 次</option><option value="3">3 次（看一致性）</option></select></label>
+    </div>
+    <div class="row"><button class="btn primary" id="scGo">開始 AI 篩選</button><button class="btn" id="scStop" hidden>停止</button><span class="note" id="nS"></span></div>
+    <div class="scbar"><i id="scProg"></i></div>
+  </div>
+  <div class="box" id="scMetBox" style="margin-top:14px" hidden>
+    <h3>AI 準不準？（和你的人工判斷比對）</h3>
+    <div class="scmet">
+      <div class="key"><b id="smSen">–</b><span>敏感度 Sensitivity</span></div>
+      <div><b id="smSpe">–</b><span>特異度 Specificity</span></div>
+      <div><b id="smPre">–</b><span>精確度 Precision</span></div>
+      <div><b id="smF1">–</b><span>F1</span></div>
+      <div><b id="smAcc">–</b><span>正確率 Accuracy</span></div>
+    </div>
+    <div class="scmx" id="scMx"></div>
+    <p id="scVerdict" style="margin-top:10px;font-weight:600"></p>
+  </div>
+  <div class="box" style="margin-top:14px">
+    <h3>逐篇結果</h3>
+    <div class="scf" id="scFilter">
+      <button class="on" data-f="all">全部</button><button data-f="in">AI 納入</button><button data-f="ex">AI 排除</button><button data-f="dis">與我不同</button><button data-f="unl">我還沒判斷</button><button data-f="unst">重跑不一致</button>
+    </div>
+    <div class="tw"><table id="scTbl"><thead><tr><th>#</th><th>標題</th><th>AI</th><th>AI 理由</th><th>人工判斷</th></tr></thead><tbody id="scBody"><tr><td colspan="5" class="note">載入文獻並按「開始 AI 篩選」後，結果會列在這裡。紅底＝你判斷要納入、AI 卻排除（漏掉），最需要注意。</td></tr></tbody></table></div>
+    <div class="row">
+      <button class="btn" id="scToPrisma">把篩選數字帶入 PRISMA</button>
+      <button class="btn" id="scCsv">複製結果（CSV，可貼 Excel）</button>
+      <button class="btn" id="scMethods">複製「方法」段落</button>
+      <span class="note" id="scOutNote"></span>
+    </div>
+  </div>
+  <details class="box" style="margin-top:14px"><summary><h3 style="display:inline">投稿前怎麼驗證 AI 篩選（建議做法）</h3></summary><div style="margin-top:8px"><ol>
+    <li>挑 50–100 篇（含一些該納入的），由你和另一位同仁<b>先各自判斷</b>，有共識的結果填進「人工判斷」欄。這就是金標準。</li>
+    <li>範圍選「只篩我已判斷的」，按開始。看<b>敏感度</b>：AI 有沒有漏掉該納入的文章。</li>
+    <li>點「與我不同」逐篇看 AI 的理由，必要時修改條件後再跑一次。注意：一直對同一批調條件，數字會偏好看，最好留另一批沒看過的再測一次。</li>
+    <li>重跑 3 次看一致性：同一篇判斷忽左忽右，代表條件寫得不夠清楚。</li>
+    <li>敏感度夠高才讓 AI 協助篩全部；AI 排除的文章仍建議人工快速覆核。按「複製方法段落」把模型、條件與驗證結果寫進論文，並在 PRISMA 的 automation tools 欄位如實填寫。</li>
+  </ol><p class="note" style="margin-top:6px">純人工篩選的研究不需要這套驗證；只有用了 AI 協助篩選，才需要在方法中交代它的表現。</p></div></details>
 </section>
 
 <!-- Step 2 -->
@@ -399,7 +499,7 @@ table{border-collapse:collapse;width:100%} th,td{border:1px solid var(--line);pa
   // tabs
   document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{
     document.querySelectorAll('#tabs button').forEach(x=>x.classList.remove('on')); b.classList.add('on');
-    [0,1,2,3].forEach(i=>$('p'+i).classList.toggle('on',i==b.dataset.t));
+    ['0','s','1','2','3'].forEach(i=>$(i==='s'?'pS':'p'+i).classList.toggle('on',i===b.dataset.t));
   });
 
   // PHI guard: Taiwan ID (A123456789), 8+ digit record numbers, dates of birth
@@ -527,7 +627,7 @@ ${items}`;
   try{Object.assign(flow,JSON.parse(localStorage.getItem('ebmFlow')||'{}'))}catch(e){}
   const saveFlow=()=>{try{localStorage.setItem('ebmFlow',JSON.stringify(flow))}catch(e){}};
   const picoText=()=>flow.pico?['P','I','C','O'].map(k=>k+'：'+(flow.pico[k]?.zh||'')+(flow.pico[k]?.en?'（'+flow.pico[k].en+'）':'')).join('\n'):'';
-  const goTab=i=>{document.querySelectorAll('#tabs button')[i].click();$('tabs').scrollIntoView({block:'start'})};
+  const goTab=i=>{document.querySelector('#tabs button[data-t="'+i+'"]').click();$('tabs').scrollIntoView({block:'start'})};
   const showOut=n=>{if(window.innerWidth<820)$('o'+n).scrollIntoView({block:'start'})};
   // one confirmation covers the whole session: ticking any step's box ticks them all
   const boxes=['c1','c2','c3','c4','c5'].map($);
@@ -1105,7 +1205,7 @@ ${ctx()}`;
   const num=id=>Math.max(0,parseInt($(id).value)||0);
   const pullFlow=()=>{const H=flow.hits||{},S=flow.screen||{}; const set=(id,v)=>{if(v!==undefined&&v!=='')$(id).value=v}; set('fCoch',H.c);set('fPub',H.pu);set('fEmb',H.em);set('fOth',H.ot);set('fDate',H.date);set('fDedup',S.dedup);set('fScreen',S.screen);set('fIncl',(flow.evidence||[]).length||''); if(S.excl)$('fExcl').value=S.excl.split(/[;；]\s*/).join('\n');};
   $('flowPull').onclick=pullFlow;
-  document.querySelectorAll('#tabs button')[3].addEventListener('click',()=>{if(!$('fCoch').value&&!$('fPub').value)pullFlow()});
+  document.querySelector('#tabs button[data-t="3"]').addEventListener('click',()=>{if(!$('fCoch').value&&!$('fPub').value)pullFlow()});
   $('flowGo').onclick=()=>{
     const c=num('fCoch'),pu=num('fPub'),em=num('fEmb'),ot=num('fOth'),total=c+pu+em+ot,dd=num('fDedup')||total,sc=num('fScreen'),inc=num('fIncl');
     const excl=$('fExcl').value.trim().split('\n').map(s=>s.trim()).filter(Boolean);
@@ -1323,14 +1423,14 @@ ${JSON.stringify((lastReview.comments||[]).map((c,i)=>({...c,status:done[i]?.sta
       const d=JSON.parse(await f.text()); if(!d||d.app!=='EBM 證據助理')throw new Error('不是本工具的專案檔');
       Object.assign(flow,d.flow||{}); saveFlow(); lastEtd=d.lastEtd||null; if(typeof lastReview!=='undefined')lastReview=d.lastReview||null;
       Object.entries(d.fields||{}).forEach(([k,v])=>{if($(k))$(k).value=v||''}); if(d.name)$('projName').value=d.name;
-      renderHandoff(); renderEv(); $('projNote').textContent='已匯入「'+(d.name||f.name)+'」（'+(flow.evidence||[]).length+' 篇證據）；步驟 1 的 PICO 卡請重新按一次「拆解」或直接到步驟 3、4 使用。';
+      renderHandoff(); renderEv(); scRender(); $('projNote').textContent='已匯入「'+(d.name||f.name)+'」（'+(flow.evidence||[]).length+' 篇證據）；步驟 1 的 PICO 卡請重新按一次「拆解」或直接到步驟 3、4 使用。';
     }catch(err){ $('projNote').textContent='匯入失敗：'+(err.message||err); }
     ev.target.value='';
   };
   $('projNew').onclick=()=>{
     if($('projNew').dataset.arm!=='1'){$('projNew').dataset.arm='1';$('projNew').textContent='再按一次確認清空';setTimeout(()=>{$('projNew').dataset.arm='';$('projNew').textContent='新專案（清空）'},4000);return}
     for(const k of Object.keys(flow))delete flow[k]; saveFlow(); lastEtd=null; FIELDS.forEach(k=>{if($(k))$(k).value=''}); try{localStorage.removeItem('ebmProjName')}catch(e){}
-    renderHandoff(); renderEv(); $('o1').innerHTML='<div class="ph">結果會顯示在這裡。</div>'; $('o2').innerHTML='<div class="ph">白話版會逐字顯示在這裡。</div>'; $('o3').innerHTML='<div class="ph">草稿會逐字顯示在這裡。</div>'; $('o4').innerHTML='<div class="ph">稿件骨架會逐字顯示在這裡。</div>';
+    renderHandoff(); renderEv(); scRender(); $('o1').innerHTML='<div class="ph">結果會顯示在這裡。</div>'; $('o2').innerHTML='<div class="ph">白話版會逐字顯示在這裡。</div>'; $('o3').innerHTML='<div class="ph">草稿會逐字顯示在這裡。</div>'; $('o4').innerHTML='<div class="ph">稿件骨架會逐字顯示在這裡。</div>';
     $('projNew').dataset.arm=''; $('projNew').textContent='新專案（清空）'; $('projNote').textContent='已清空，開始新專案。';
   };
 
@@ -1400,6 +1500,134 @@ ${lastEtd?'EtD：'+JSON.stringify(lastEtd).slice(0,3000):''}
       $('n6').textContent='已下載 '+name+'（備忘稿在每張的備註欄）';
     }catch(e){ $('n6').textContent=(e&&e.code==='declined')?'已取消下載。':'此環境不允許下載，請在學習站版或 App 中下載。'; }
   };
+
+
+  // ===== Step 2+: AI title/abstract screening with validation against human decisions =====
+  const SC=()=>flow.scr||(flow.scr={recs:[],runs:[],crit:'',len:true});
+  let scCtl=null, scFilt='all';
+  const scParse=t=>{
+    t=t.replace(/^﻿/,'');const out=[];
+    if(/^PMID- /m.test(t)){
+      t.split(/\n(?=PMID- )/).forEach(b=>{const f={};let last=null;b.split(/\r?\n/).forEach(l=>{const m=l.match(/^([A-Z]{2,4})\s*- (.*)$/);if(m){last=m[1];f[last]=(f[last]?f[last]+'; ':'')+m[2]}else if(last&&/^\s{4,}/.test(l))f[last]+=' '+l.trim()});
+        if(f.TI)out.push({id:'PMID '+(f.PMID||'').trim(),title:f.TI.trim(),abstract:(f.AB||'').trim(),year:(f.DP||'').slice(0,4)})});
+      return out;
+    }
+    if(/^TY  - /m.test(t)){
+      t.split(/^ER  -.*$/m).forEach(b=>{const f={};let last=null;b.split(/\r?\n/).forEach(l=>{const m=l.match(/^([A-Z][A-Z0-9])  - ?(.*)$/);if(m){last=m[1];f[last]=f[last]?f[last]+' '+m[2]:m[2]}else if(last&&l.trim())f[last]+=' '+l.trim()});
+        const ti=f.TI||f.T1;if(ti)out.push({id:(f.AN||f.ID||f.DO||'').trim(),title:ti.trim(),abstract:(f.AB||f.N2||'').trim(),year:(f.PY||f.Y1||'').slice(0,4)})});
+      return out;
+    }
+    const rows=[];let row=[],c='',q=false;
+    for(let i=0;i<t.length;i++){const ch=t[i];if(q){if(ch==='"'){if(t[i+1]==='"'){c+='"';i++}else q=false}else c+=ch}
+      else if(ch==='"')q=true;else if(ch===','||ch==='\t'){row.push(c);c=''}else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&t[i+1]==='\n')i++;row.push(c);rows.push(row);row=[];c=''}else c+=ch}
+    if(c||row.length){row.push(c);rows.push(row)}
+    const h=(rows.shift()||[]).map(x=>x.trim().toLowerCase());const col=re=>h.findIndex(x=>re.test(x));
+    const iT=col(/title|標題|題目/),iA=col(/abstract|摘要/),iL=col(/label|decision|include|判斷|納入/),iI=col(/^(id|pmid|編號)$/),iY=col(/year|年/);
+    if(iT<0)return out;
+    rows.forEach((r,n)=>{if(!(r[iT]||'').trim())return;const l=iL>=0?(r[iL]||'').trim().toLowerCase():'';
+      out.push({id:iI>=0?r[iI].trim():'',title:r[iT].trim(),abstract:iA>=0?(r[iA]||'').trim():'',year:iY>=0?(r[iY]||'').trim():'',
+        human:/^(include|in|yes|y|1|納入)$/.test(l)?'include':/^(exclude|ex|no|n|0|排除)$/.test(l)?'exclude':''})});
+    return out;
+  };
+  function scLoad(text,src){
+    const got=scParse(text);
+    if(!got.length){$('scLoadNote').textContent='讀不到文獻。請確認是 PubMed 格式、RIS 或含 title 欄的 CSV。';return}
+    const s=SC(),seen=new Set(s.recs.map(r=>r.title.toLowerCase()));let dup=0;
+    got.forEach(r=>{const k=r.title.toLowerCase();if(seen.has(k)){dup++;return}seen.add(k);s.recs.push({n:s.recs.length+1,id:r.id,title:r.title,abstract:r.abstract,year:r.year,human:r.human||'',ai:null,why:'',hist:[]})});
+    saveFlow();scRender();
+    $('scLoadNote').textContent=`${src}：加入 ${got.length-dup} 篇`+(dup?`（略過重複標題 ${dup} 篇）`:'')+`，目前共 ${s.recs.length} 篇。`;
+  }
+  $('scFile').onchange=async ev=>{const f=ev.target.files[0];if(!f)return;scLoad(await f.text(),f.name);ev.target.value=''};
+  $('scLoadPaste').onclick=()=>{scLoad($('scPaste').value,'貼上內容');$('scPaste').value=''};
+  $('scClear').onclick=()=>{if($('scClear').dataset.arm!=='1'){$('scClear').dataset.arm='1';$('scClear').textContent='再按一次確認清除';setTimeout(()=>{$('scClear').dataset.arm='';$('scClear').textContent='清除文獻'},4000);return}
+    const s=SC();s.recs=[];saveFlow();$('scClear').dataset.arm='';$('scClear').textContent='清除文獻';$('scLoadNote').textContent='已清除。';scRender()};
+  $('scFromPico').onclick=()=>{if(!flow.pico){$('nS').textContent='步驟 1 還沒有 PICO，請先在步驟 1 拆解，或直接手寫條件。';return}
+    $('scCrit').value=['P','I','C','O'].map(k=>k+'：'+(flow.pico[k]?.zh||'')+(flow.pico[k]?.en?'（'+flow.pico[k].en+'）':'')).join('\n')+'\n其他：研究設計、年份、語言等限制（請補上）';SC().crit=$('scCrit').value;saveFlow()};
+  $('scCrit').oninput=()=>{SC().crit=$('scCrit').value;saveFlow()};
+  $('scLen').onchange=()=>{SC().len=$('scLen').checked;saveFlow()};
+  const scPrompt=batch=>`你是系統性回顧的文獻篩選員，只根據標題與摘要判斷每篇是否進入全文評估。
+納入條件：
+${$('scCrit').value.trim()}
+
+判斷規則：${$('scLen').checked?'符合全部條件、或「可能符合但資訊不足」者判 include；只有明確不符合至少一項條件時才判 exclude。沒有摘要時依標題判斷，無法判斷就 include。':'符合全部條件才判 include，任一條件不符就判 exclude。'}
+
+文獻：
+${batch.map(r=>`[${r.n}] TITLE: ${r.title}\nABSTRACT: ${r.abstract||'（無摘要）'}`).join('\n\n')}
+
+只回覆一個 JSON 陣列，每篇一個物件，順序相同，不要任何其他文字或 \`\`\` 標記：
+[{"n":編號數字,"decision":"include 或 exclude","reason":"一句繁體中文，點出決定性的條件"}]`;
+  const scArr=t=>{const m=String(t).match(/\[[\s\S]*\]/);if(!m)throw{code:'invalid_json'};return JSON.parse(m[0])};
+  $('scStop').onclick=()=>scCtl?.abort();
+  $('scGo').onclick=async()=>{
+    if(!sample)return; const s=SC();
+    if(!s.recs.length){$('nS').textContent='請先在 ① 放入文獻。';return}
+    if(!$('scCrit').value.trim()){$('nS').textContent='請先在 ② 寫下納入條件。';return}
+    const scope=$('scScope').value, iters=+$('scIter').value;
+    const pool=s.recs.filter(r=>scope==='all'||(scope==='lab'?!!r.human:!r.ai));
+    if(!pool.length){$('nS').textContent=scope==='lab'?'還沒有人工判斷的文獻：請先在下方表格的「人工判斷」欄選幾十篇。':'全部都篩過了；要重篩請選「全部重新篩」。';return}
+    scCtl=new AbortController();$('scGo').disabled=true;$('scStop').hidden=false;$('nS').textContent='';
+    if(scope!=='todo')pool.forEach(r=>{r.hist=[]});
+    const total=pool.length*iters;let done=0,miss=0;$('scProg').style.width='0';
+    try{
+      for(let it=0;it<iters;it++){
+        for(let i=0;i<pool.length;i+=8){
+          if(scCtl.signal.aborted)throw{code:'cancelled'};
+          const batch=pool.slice(i,i+8);
+          $('nS').textContent=`${iters>1?`第 ${it+1}/${iters} 輪，`:''}正在篩第 ${i+1}–${Math.min(i+8,pool.length)} 篇，共 ${pool.length} 篇…（第一次使用會先請你同意）`;
+          let arr=[];
+          try{arr=scArr((await sample(scPrompt(batch),{signal:scCtl.signal,modelTier:'default'})).text)}
+          catch(e){if(e.code==='cancelled'||scCtl.signal.aborted)throw{code:'cancelled'};if(hideCodes.has(e.code)||e.code==='no_key'||e.code==='rate_limited')throw e;arr=[]}
+          batch.forEach(r=>{const a=arr.find(x=>+x.n===r.n);const d=a&&/^(include|exclude)$/i.test(a.decision)?a.decision.toLowerCase():null;
+            if(d){r.hist=(r.hist||[]).concat(d);r.ai=d;r.why=String(a.reason||'')}else miss++});
+          done+=batch.length;$('scProg').style.width=(done/total*100)+'%';saveFlow();scRender();
+        }
+      }
+      $('nS').textContent=`完成。`+(miss?`有 ${miss} 次沒收到結果，可選「還沒篩過的」再按一次。`:'')+(s.recs.some(r=>r.human)?'':'想知道 AI 準不準：在表格「人工判斷」欄判幾十篇，指標會自動出現。');
+    }catch(e){ if(e.code==='cancelled')$('nS').textContent='已停止，已篩的結果都保留。'; else fail(e,$('nS')); }
+    finally{$('scGo').disabled=false;$('scStop').hidden=true;saveFlow();scRender()}
+  };
+  const f3=v=>v==null?'–':v.toFixed(2);
+  function scStats(){
+    const L=SC().recs.filter(r=>r.human&&r.ai);let TP=0,FP=0,FN=0,TN=0;
+    L.forEach(r=>{const h=r.human==='include',a=r.ai==='include';if(h&&a)TP++;else if(!h&&a)FP++;else if(h&&!a)FN++;else TN++});
+    const d=(a,b)=>b?a/b:null,sen=d(TP,TP+FN),spe=d(TN,TN+FP),pre=d(TP,TP+FP);
+    return{n:L.length,TP,FP,FN,TN,sen,spe,pre,f1:sen&&pre?2*sen*pre/(sen+pre):null,acc:d(TP+TN,L.length)};
+  }
+  function scRender(){
+    const s=SC(); $('scCrit').value=s.crit||$('scCrit').value; $('scLen').checked=s.len!==false; $('scClear').hidden=!s.recs.length;
+    const st=scStats(); $('scMetBox').hidden=!st.n;
+    if(st.n){
+      $('smSen').textContent=f3(st.sen);$('smSpe').textContent=f3(st.spe);$('smPre').textContent=f3(st.pre);$('smF1').textContent=f3(st.f1);$('smAcc').textContent=f3(st.acc);
+      $('scMx').innerHTML=`<div class="h"></div><div class="h">人工：納入</div><div class="h">人工：排除</div><div class="h">AI 納入</div><div>${st.TP}</div><div>${st.FP}</div><div class="h">AI 排除</div><div class="${st.FN?'fn':''}">${st.FN}${st.FN?'（漏掉）':''}</div><div>${st.TN}</div>`;
+      const inc=st.TP+st.FN;
+      $('scVerdict').textContent=(st.n<30||inc<5?`目前只比對 ${st.n} 篇（其中該納入 ${inc} 篇），數字還不穩定，建議至少 50 篇、含 10 篇以上該納入的。`:'')+
+        (st.sen==null?'':st.sen>=0.95?'敏感度很高：AI 很少漏掉該納入的文章。':st.sen>=0.85?`敏感度尚可：AI 漏掉 ${st.FN} 篇。建議 AI 排除的文章仍由人工快速覆核。`:`敏感度偏低：AI 漏掉 ${st.FN} 篇。請點「與我不同」看理由、修改條件後再測，或只把 AI 當第二審查者。`);
+    }
+    const unst=r=>(r.hist||[]).length>1&&new Set(r.hist).size>1;
+    const F={all:()=>true,in:r=>r.ai==='include',ex:r=>r.ai==='exclude',dis:r=>r.human&&r.ai&&r.human!==r.ai,unl:r=>!r.human,unst};
+    const rows=s.recs.filter(F[scFilt]||F.all);
+    const tg=d=>d==='include'?'<span class="tg in">納入</span>':d==='exclude'?'<span class="tg ex">排除</span>':'<span class="note">未篩</span>';
+    $('scBody').innerHTML=!s.recs.length?'<tr><td colspan="5" class="note">載入文獻並按「開始 AI 篩選」後，結果會列在這裡。紅底＝你判斷要納入、AI 卻排除（漏掉），最需要注意。</td></tr>':
+      !rows.length?'<tr><td colspan="5" class="note">這個篩選條件下沒有文獻。</td></tr>':
+      rows.slice(0,400).map(r=>`<tr class="${r.human==='include'&&r.ai==='exclude'?'miss':''}"><td>${r.n}</td><td class="t"><b>${esc(r.title)}</b>${r.abstract?`<details><summary class="note" style="cursor:pointer">摘要</summary><div class="note">${esc(r.abstract)}</div></details>`:''}<div class="note">${esc([r.id,r.year].filter(Boolean).join(' · '))}</div></td><td>${tg(r.ai)}${unst(r)?'<div class="note">重跑不一致</div>':''}</td><td>${esc(r.why)}</td><td><select data-n="${r.n}"><option value="">未判斷</option><option value="include"${r.human==='include'?' selected':''}>納入</option><option value="exclude"${r.human==='exclude'?' selected':''}>排除</option></select></td></tr>`).join('')+(rows.length>400?`<tr><td colspan="5" class="note">只顯示前 400 篇；用上方篩選按鈕縮小範圍，或複製 CSV 到 Excel 看全部。</td></tr>`:'');
+    $('scBody').querySelectorAll('select').forEach(sel=>sel.onchange=()=>{const r=s.recs.find(x=>x.n===+sel.dataset.n);if(r){r.human=sel.value;saveFlow();scRender()}});
+    const ai=s.recs.filter(r=>r.ai).length;
+    if(s.recs.length)$('scLoadNote').textContent=`目前共 ${s.recs.length} 篇，AI 已篩 ${ai} 篇，人工已判斷 ${s.recs.filter(r=>r.human).length} 篇。`;
+  }
+  $('scFilter').querySelectorAll('button').forEach(b=>b.onclick=()=>{scFilt=b.dataset.f;$('scFilter').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));scRender()});
+  const scFinal=r=>r.human||r.ai;
+  $('scToPrisma').onclick=()=>{const s=SC();if(!s.recs.length){$('scOutNote').textContent='還沒有文獻。';return}
+    const undone=s.recs.filter(r=>!scFinal(r)).length;flow.screen=flow.screen||{};flow.screen.dedup=s.recs.length;flow.screen.screen=s.recs.filter(r=>scFinal(r)==='include').length;saveFlow();
+    $('scOutNote').textContent=`已帶入：篩選 ${s.recs.length} 篇、保留 ${flow.screen.screen} 篇（以人工判斷優先，其次 AI）`+(undone?`；還有 ${undone} 篇未篩，數字可能不完整`:'')+'。到步驟 5·6 按「從步驟 1、3 帶入數字」即可產圖。'};
+  $('scCsv').onclick=e=>{const s=SC();const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+    copy(['n,id,year,title,ai,ai_reason,human,final'].concat(s.recs.map(r=>[r.n,r.id,r.year,r.title,r.ai||'',r.why,r.human,scFinal(r)||''].map(q).join(','))).join('\n'),e.target)};
+  $('scMethods').onclick=e=>{let model='Claude';try{const c=JSON.parse(localStorage.getItem('ebmKey')||'null');if(c&&c.key&&sample===window.__byoSample)model=c.prov+' '+c.model}catch(err){}
+    const st=scStats(),s=SC();
+    const t=`Title and abstract screening was assisted by a large language model (${model}, accessed ${new Date().toISOString().slice(0,10)}) through the EBM 證據助理 tool, using pre-specified eligibility criteria and a prompt instructing the model to include records when eligibility was uncertain${$('scLen').checked?'':' [revise: strict mode was used]'} (prompt in Supplementary file). `+
+      (st.n?`Before use, the model was validated against a human-screened reference set of ${st.n} records (${st.TP+st.FN} eligible): sensitivity ${f3(st.sen)}, specificity ${f3(st.spe)}, precision ${f3(st.pre)}, F1 ${f3(st.f1)}. `:'[Add validation results: number of reference records, sensitivity, specificity.] ')+
+      `In total, ${s.recs.length} records were screened. [Describe human oversight, e.g.: all records excluded by the model were checked by a second reviewer; disagreements were resolved by discussion.] The number of records excluded by automation tools is reported in the PRISMA flow diagram.`;
+    copy(t,e.target);$('scOutNote').textContent='已複製英文方法段落；方括號處請依實際做法修改。'};
+  scRender();
 
   // connect
   (async()=>{
