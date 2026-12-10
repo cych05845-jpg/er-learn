@@ -1640,20 +1640,21 @@ ${batch.map(r=>`[${r.n}] TITLE: ${r.title}\nABSTRACT: ${r.abstract||'（無摘�
 
 
   // ===== NCBI E-utilities (P1): database checks go straight to NCBI, never through the AI =====
-  // One queue for every NCBI call: >=350 ms apart without an API key, >=110 ms with one; 429 retried once after 1 s.
+  // One queue for every NCBI call: >=400 ms apart without an API key, >=110 ms with one; 429 retried once after 1 s.
   const NCBI_BASE='https://eutils.ncbi.nlm.nih.gov/entrez/eutils/';
   const ncbiCfg=()=>{try{return JSON.parse(localStorage.getItem('ebmNcbi')||'{}')||{}}catch(e){return {}}};
   let ncbiLast=0, ncbiChain=Promise.resolve();
   function ncbi(endpoint,params){
     const run=async()=>{
-      const c=ncbiCfg(), gap=c.key?110:350, wait=Math.max(0,ncbiLast+gap-Date.now());
+      const c=ncbiCfg(), gap=c.key?110:400, wait=Math.max(0,ncbiLast+gap-Date.now());
       if(wait)await new Promise(r=>setTimeout(r,wait));
       const p=new URLSearchParams({...params,tool:'ebm-evidence-assistant'});
       if(c.email)p.set('email',c.email); if(c.key)p.set('api_key',c.key);
       const long=p.toString().length>1800;
       const go=async()=>{const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),15000);
         try{ncbiLast=Date.now();return await fetch(NCBI_BASE+endpoint+(long?'':'?'+p),long?{method:'POST',body:p,signal:ctl.signal}:{signal:ctl.signal})}finally{clearTimeout(t)}};
-      let r; try{r=await go()}catch(e){throw {code:'offline',message:e.name==='AbortError'?'逾時':'連線失敗'}}
+      // NCBI's 429 reply carries no CORS header, so the browser reports it as a network error: wait 1 s and try once more before giving up
+      let r; try{r=await go()}catch(e){ await new Promise(x=>setTimeout(x,1000)); try{r=await go()}catch(e2){throw {code:'offline',message:e2.name==='AbortError'?'逾時':'連線失敗'}} }
       if(r.status===429){await new Promise(x=>setTimeout(x,1000)); try{r=await go()}catch(e){throw {code:'offline',message:'連線失敗'}} if(r.status===429)throw {code:'busy',message:'NCBI 回覆太頻繁，請稍後再試'}}
       if(!r.ok)throw {code:'http',message:'NCBI HTTP '+r.status};
       const j=await r.json();
