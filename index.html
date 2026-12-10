@@ -1991,12 +1991,35 @@ document.addEventListener("click", async e => {
   const b = e.target.closest("[data-psync]"); if (b) { b.disabled = true; b.textContent = "同步中…"; SYNC.at = 0; await syncPull(); const el = $("petSync"); if (el) el.outerHTML = petSyncHTML(); toast(SYNC.err ? "同步失敗：" + SYNC.err : "已和雲端同步", !!SYNC.err); return; }
   if (e.target.closest("[data-plogin]") && ACC) ACC.goLogin(); });
 addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && Date.now() - SYNC.at > 60000) syncPull(); });
+/* 這台裝置上的學習紀錄屬於誰：換人登入時絕不合併，避免 A 的寵物、闖關被帶進 B 的帳號 */
+const OWN_K = "ed-hub-owner";
+const ownGet = () => { try { return localStorage.getItem(OWN_K) || ""; } catch (e) { return ""; } };
+const ownSet = v => { try { v ? localStorage.setItem(OWN_K, v) : localStorage.removeItem(OWN_K); } catch (e) {} };
+const uidOf = u => u ? String(u.empId || u.emp || "") : "";
+/* 把目前這台裝置的紀錄收起來（備份到 ed-hub-bak:擁有者），再清空 */
+function hubStash(owner){
+  const o = hubAll(); if (!Object.keys(o).length) return;
+  try { localStorage.setItem("ed-hub-bak:" + (owner || "unknown"), JSON.stringify({ at: Date.now(), data: o })); } catch (e) {}
+  SYNC.skip = 1; try { Object.keys(o).forEach(k => localStorage.removeItem("ed-hub:" + k)); } catch (e) {} SYNC.skip = 0;
+}
+const meaningful = o => Object.keys(o).some(k => !k.startsWith("__") && k !== "ui" && !/^seen|^last/.test(k));
 async function syncPull(){
   if (!BK_API() || !syncUser() || SYNC.busy) return; SYNC.busy = 1;
   try {
     const r = await bkApi("progGet", {}); if (!r || !r.ok) { SYNC.err = (r && r.error) || "連不上伺服器"; return; }
     SYNC.err = ""; SYNC.at = Date.now();
-    const cloud = r.data ? JSON.parse(r.data) : {}, local = hubAll(), keys = new Set([...Object.keys(cloud), ...Object.keys(local)]);
+    const cloud = r.data ? JSON.parse(r.data) : {}, me = uidOf(syncUser()), owner = ownGet();
+    /* 1. 這台裝置是別人的紀錄 → 收起來，直接用自己雲端的 */
+    if (me && owner && owner !== me) hubStash(owner);
+    /* 2. 舊版沒有標記擁有者：寵物不是同一隻就視為別人的；雲端是空的才問要不要匯入 */
+    else if (me && !owner) { const L = hubAll();
+      if (meaningful(L)) {
+        const cp = cloud.pet, lp = L.pet, samePet = !cp || !lp || (cp.sp === lp.sp && (cp.born || "") === (lp.born || ""));
+        const cloudEmpty = !meaningful(cloud);
+        if (cloudEmpty ? !confirm(`這台裝置上已經有學習紀錄${lp ? `（寵物：${lp.name || "未命名"}）` : ""}。\n\n這些是「${syncUser().name}」你自己的嗎？\n按「確定」合併到你的帳號；按「取消」不合併（會先收起來）。`) : !samePet) hubStash("unknown");
+      } }
+    if (me) ownSet(me);
+    const local = hubAll(), keys = new Set([...Object.keys(cloud), ...Object.keys(local)]);
     let changed = false; SYNC.skip = 1;
     keys.forEach(k => { if (k.startsWith("__")) return; const m = hubMerge(k, local[k], cloud[k]); if (JSON.stringify(m) !== JSON.stringify(local[k])) { store.set(k, m); changed = true; } });
     SYNC.skip = 0; SYNC.pulled = 1;
@@ -2005,12 +2028,22 @@ async function syncPull(){
   } catch (e) {} finally { SYNC.busy = 0; SYNC.skip = 0; }
 }
 function syncPush(now){
-  if (!BK_API() || !syncUser() || !SYNC.pulled) return;
+  if (!BK_API() || !syncUser() || !SYNC.pulled || ownGet() !== uidOf(syncUser())) return;
   clearTimeout(SYNC.tm); SYNC.tm = setTimeout(async () => { const r = await bkApi("progPut", { data: JSON.stringify(hubPack()) }); if (r && r.ok) { SYNC.pushAt = Date.now(); SYNC.err = ""; } else { SYNC.err = (r && r.error) || "上傳失敗"; console.warn("進度同步失敗", SYNC.err); } if (route === "pet") { const el = $("petSync"); if (el) el.outerHTML = petSyncHTML(); } }, now ? 50 : 6000);
 }
 (() => { const set0 = store.set; store.set = (k, v) => { set0.call(store, k, v); if (!SYNC.skip) syncPush(); }; })();
-addEventListener("pagehide", () => { if (SYNC.tm && navigator.sendBeacon && BK_API() && syncUser() && SYNC.pulled) { clearTimeout(SYNC.tm); const t = ACC && ACC.token && ACC.token(); try { navigator.sendBeacon(BK_API(), new Blob([JSON.stringify({ action: "progPut", token: t, data: JSON.stringify(hubPack()) })], { type: "text/plain" })); } catch (e) {} } });
+addEventListener("pagehide", () => { if (SYNC.tm && navigator.sendBeacon && BK_API() && syncUser() && SYNC.pulled && ownGet() === uidOf(syncUser())) { clearTimeout(SYNC.tm); const t = ACC && ACC.token && ACC.token(); try { navigator.sendBeacon(BK_API(), new Blob([JSON.stringify({ action: "progPut", token: t, data: JSON.stringify(hubPack()) })], { type: "text/plain" })); } catch (e) {} } });
 
+/* 收起來的紀錄：只讓「同一個員編」或「舊版不知道是誰」的備份還原，並顯示寵物名讓本人確認 */
+function bakList(u){ const me = uidOf(u), out = []; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (!k || !k.startsWith("ed-hub-bak:")) continue; const who = k.slice(11);
+  if (who !== me && who !== "unknown") continue; try { const b = JSON.parse(localStorage.getItem(k)); out.push({ k, who, at: b.at, pet: b.data && b.data.pet }); } catch (e) {} } } catch (e) {} return out; }
+function bakHTML(u){ const L = bakList(u); if (!L.length) return "";
+  return `<div class="petsync"><span>🗂 這台裝置上有收起來的學習紀錄：${L.map(b => `${b.pet ? `寵物「${esc(b.pet.name || "未命名")}」` : "闖關紀錄"}（${new Date(b.at).toLocaleString("zh-TW")} 收起）<button class="btn ghost" data-bak="${esc(b.k)}">確認是我的，還原</button>`).join("　")}</span></div>`; }
+document.addEventListener("click", async e => { const b = e.target.closest("[data-bak]"); if (!b) return; const u = syncUser(); if (!u) return;
+  if (!confirm("還原後會「取代」你帳號目前的學習紀錄與寵物（雲端也會改成這份）。確定這份紀錄是你本人的嗎？")) return;
+  try { const o = JSON.parse(localStorage.getItem(b.dataset.bak)); SYNC.skip = 1; Object.keys(hubAll()).forEach(k => localStorage.removeItem("ed-hub:" + k)); Object.keys(o.data || {}).forEach(k => { if (!k.startsWith("__")) localStorage.setItem("ed-hub:" + k, JSON.stringify(o.data[k])); }); SYNC.skip = 0;
+    localStorage.removeItem(b.dataset.bak); ownSet(uidOf(u)); SYNC.pulled = 1;
+    const r = await bkApi("progPut", { data: JSON.stringify(hubPack()) }); toast(r && r.ok ? "已還原並上傳到雲端" : "已還原在這台裝置，但上傳失敗：" + ((r && r.error) || ""), !(r && r.ok)); render(); } catch (x) { SYNC.skip = 0; toast("還原失敗", true); } });
 /* ---------- 我的帳號 ---------- */
 const bkBanner = b => `<a class="qbanner" href="#bk-${b}" style="--zz:var(${BOOKS[b].color});margin-bottom:12px"><div class="ill" style="width:52px;height:52px;background:rgba(255,255,255,.92)">${img("record")}</div><div><b>線上正式手冊</b><span>登入後由指導員評值、記實習時數，最後護理長會談簽核，可列印 PDF</span></div><span class="go">開啟</span></a>`;
 function acct(){
@@ -2024,6 +2057,7 @@ function acct(){
   }
   $("view").innerHTML = `<section class="panel stack">
       <div class="acctwho"><b>${esc(u.name)}</b><span class="hint">員編 ${esc(u.empId)}${u.title ? "・" + esc(u.title) : ""}</span></div>
+      ${bakHTML(u)}
       <div class="row">
         ${canAnnounce() ? `<a class="btn" style="text-decoration:none" href="#bmanage">公告管理</a>` : ""}
         <a class="btn ghost" style="text-decoration:none" href="${esc(ACC.centerUrl)}">帳號中心（改 PIN、看權限）</a>
@@ -2031,7 +2065,11 @@ function acct(){
         <button class="btn ghost" data-act="logout">登出</button>
       </div>
       <p class="hint" style="margin:0">在帳號中心登出或改 PIN，所有急診院內程式都會一起生效。</p></section>`;
-  $("view").onclick = e => { if (e.target.closest("[data-act=logout]")) { ACC.logout(); ME = null; BM.items = null; paintAcct(); go("home"); } };
+  $("view").onclick = async e => { if (e.target.closest("[data-act=logout]")) {
+    /* 登出前先把還沒上傳的進度送出，再把這台裝置上的紀錄收起來，下一個人登入看不到 */
+    if (SYNC.tm && SYNC.pulled && BK_API() && ownGet() === uidOf(syncUser())) { clearTimeout(SYNC.tm); SYNC.tm = 0; try { await bkApi("progPut", { data: JSON.stringify(hubPack()) }); } catch (x) {} }
+    hubStash(ownGet()); ownSet(""); SYNC.pulled = 0; SYNC.at = 0;
+    ACC.logout(); ME = null; BM.items = null; paintAcct(); go("home"); } };
 }
 
 /* ---------- 公告管理（權限：學習站・發公告） ---------- */
