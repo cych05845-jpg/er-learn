@@ -1337,6 +1337,26 @@ body.lcfull .wrap{zoom:1}
 @keyframes pevin{0%{opacity:0;transform:scale(.6);filter:brightness(3)}100%{opacity:1;transform:scale(1);filter:brightness(1)}}
 .petsync{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px;border-radius:14px;border:1px solid var(--line);background:var(--surface);font-size:14px;margin-bottom:12px}
 .petsync span{flex:1;min-width:200px}.petsync.ok{border-left:5px solid var(--ok)}.petsync.bad{border-left:5px solid var(--bad);background:color-mix(in srgb,var(--bad) 8%,var(--surface));font-weight:700}
+
+.rk-hero{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}.rk-hero h2 small{font-size:.55em;margin-left:8px;padding:2px 8px;border-radius:999px;background:var(--zz);color:#fff;vertical-align:middle}
+.rk-hero select{font:inherit;padding:6px 10px;border-radius:10px;border:1px solid var(--line,#ddd);background:var(--surface,#fff);color:inherit}
+.rk-me{display:grid;grid-template-columns:auto 1fr;gap:10px 18px;border-left:6px solid var(--zz)}
+.rk-big small{display:block;color:var(--muted,#667)}.rk-big b{font-size:34px;line-height:1.1;color:var(--zz)}.rk-big span{color:var(--muted,#667)}
+.rk-pts{text-align:right}.rk-pts b{font-size:30px}.rk-pts small{margin-left:2px}.rk-pts em{display:block;font-style:normal;color:var(--muted,#667);font-size:14px}
+.rk-break{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px}.rk-break i{font-style:normal;color:var(--muted,#889)}
+.rk-next{grid-column:1/-1;margin:0;padding:8px 12px;border-radius:12px;background:color-mix(in srgb,var(--zz) 10%,transparent)}.rk-next b{color:var(--zz);font-size:1.15em}
+.rk-near{grid-column:1/-1;list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.rk-near li,.rk-list li{display:grid;grid-template-columns:44px 1fr auto auto;gap:10px;align-items:center;padding:7px 10px;border-radius:10px}
+.rk-near li{grid-template-columns:44px 1fr auto}.rk-near li.me,.rk-list li.me{background:color-mix(in srgb,var(--zz) 16%,transparent);font-weight:700}
+.rk-near b,.rk-list b{text-align:center;font-size:18px}.rk-near em,.rk-list em{font-style:normal;font-weight:700;font-variant-numeric:tabular-nums}
+.rk-list{list-style:none;margin:0 0 8px;padding:0;display:grid;gap:4px}.rk-list li.top b{font-size:24px}.rk-list small{color:var(--muted,#889)}
+.rk-list span i{font-style:normal;font-size:12px;margin-left:6px;padding:1px 7px;border-radius:999px;background:var(--zz);color:#fff}
+.rk-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0 8px}.rk-tabs button{font:inherit;text-align:left;padding:10px 14px;border-radius:14px;border:2px solid transparent;background:var(--surface,#fff);color:inherit;cursor:pointer}
+.rk-tabs button[aria-selected=true]{border-color:var(--zz);background:color-mix(in srgb,var(--zz) 10%,var(--surface,#fff))}.rk-tabs b{display:block}.rk-tabs small{color:var(--muted,#667)}
+.rk-board{border-top:4px solid var(--zz)}.rk-imp h3{margin:0 0 8px;font-size:16px}.rk-imp div{display:flex;flex-wrap:wrap;gap:8px}
+.rk-imp span{padding:6px 12px;border-radius:999px;background:var(--surface2,rgba(0,0,0,.04))}.rk-imp span.me{font-weight:700}.rk-imp em{font-style:normal;margin-left:6px;color:#1B7D63;font-weight:700}
+.rk-rule summary{cursor:pointer;font-weight:700}.rk-rule ul{margin:8px 0;padding-left:20px;line-height:1.8}.rk-anon{display:flex;gap:8px;align-items:center;margin-top:6px}
+@media(max-width:560px){.rk-me{grid-template-columns:1fr}.rk-pts{text-align:left}.rk-list li{grid-template-columns:36px 1fr auto}.rk-list small{display:none}}
 </style>
 
 </head>
@@ -1598,7 +1618,7 @@ function render(){
   v.onclick = v.oninput = v.onchange = null;
   const m = route.match(/^(lk|lc|lw|lq|ta|tqs|lqs|rqs|rt|cqs|oqs|pqs|sqs|wt|ws|tm|jt|drill|bk|bkm|bks|bkp)-(.+)$/);
   if (m) ({ lk: x => { const c = CPL[x]; if (c) { L.attr = c.attr; L.cpl = x; L.cat = null; L.q = ""; L.sel.clear(); } lookup(); if (c) setTimeout(() => { const el = $("lkCri"); if (el) el.scrollIntoView({ block: "start" }); }, 80); }, lc, lw: x => lw(+x), lq: x => lq(+x), ta: x => ta(+x), tqs: x => qstage("t", +x), lqs: x => qstage("l", +x), rqs: x => qstage("r", +x), rt: rtopic, cqs: x => qstage("c", +x), oqs: x => qstage("o", +x), pqs: x => qstage("p", +x), sqs: x => qstage("s", +x), wt: wtopic, ws: sortPage, tm: tmPage, jt: jtopic, drill: drillRoute, bk: bkMine, bkm: bkMentor, bks: bkSignPage, bkp: bkPrint })[m[1]](m[2]);
-  else ({ review: () => window.reviewPage && reviewPage(), room, team, codes, special: () => wardHub("s"), squest: () => qmap("s"), vsign, treat: () => wardHub("c"), obs: () => wardHub("o"), peds: () => wardHub("p"), cquest: () => qmap("c"), oquest: () => qmap("o"), pquest: () => qmap("p"), otier, home, triage, lookup, practice: pHome, ref, handout, news, pgy, works, games, rush, flash, leader, lmap, lcourse, lbook, ldrill, tassess: () => assessHub("t"), lassess: () => assessHub("l"), tbook, taudit, texam: () => quiz("t"), lsjt: () => quiz("l"), tnote: () => noteView("t"), lnote: () => noteView("l"), llog, quest, tquest: () => qmap("t"), lquest: () => qmap("l"), rquest: () => qmap("r"), resus: resusHub, rbook, rdrug, acct, bmanage, badges, pet: petPage, drill: () => drillRoute(""), bkm: () => bkMentor("") }[route] || home)();
+  else ({ rank: () => rankPage(), review: () => window.reviewPage && reviewPage(), room, team, codes, special: () => wardHub("s"), squest: () => qmap("s"), vsign, treat: () => wardHub("c"), obs: () => wardHub("o"), peds: () => wardHub("p"), cquest: () => qmap("c"), oquest: () => qmap("o"), pquest: () => qmap("p"), otier, home, triage, lookup, practice: pHome, ref, handout, news, pgy, works, games, rush, flash, leader, lmap, lcourse, lbook, ldrill, tassess: () => assessHub("t"), lassess: () => assessHub("l"), tbook, taudit, texam: () => quiz("t"), lsjt: () => quiz("l"), tnote: () => noteView("t"), lnote: () => noteView("l"), llog, quest, tquest: () => qmap("t"), lquest: () => qmap("l"), rquest: () => qmap("r"), resus: resusHub, rbook, rdrug, acct, bmanage, badges, pet: petPage, drill: () => drillRoute(""), bkm: () => bkMentor("") }[route] || home)();
   const y = RESTORING ? (SCROLL[route] || 0) : 0; window.scrollTo(0, y); if (y) requestAnimationFrame(() => window.scrollTo(0, y));
 }
 
@@ -1697,7 +1717,7 @@ function home(){
     <a class="qbanner" href="#quest"><div class="ill" style="width:52px;height:52px;background:rgba(255,255,255,.92)">${img("map")}</div><div><b>急診成長地圖</b><span>新進 → 兒科 → 急救區 → 檢傷 → Leader，一站一站往上</span></div><span class="go">看我的地圖</span></a></div>
     <aside class="homr"><div class="sec-h"><h2>公告</h2><span class="row" style="gap:14px">${canAnnounce() ? `<a href="#bmanage">＋ 發公告</a>` : ""}<a href="#news">全部公告 ›</a></span></div>
     ${newsHTML(sortedNews().slice(0, 3))}
-    <section class="qlinks"><h3>常用入口</h3>${[["#team", "fireext", "團隊擬真演練", "多人連線急救、000 火災"], ["#special", "police", "特殊教學", "院內代號、暴力、毒化災"], ["#pgy", "pgy", "PGY 新人專區", `已完成 ${pg.done} / ${pg.total}`], ["#badges", "works", "我的勳章", "闖關與每日成就"], [PET_URL, "house", "寵物小屋", "養寵物、換裝、看任務"]].map(x => `<a href="${x[0]}"><span class="qi">${img(x[1])}</span><span><b>${x[2]}</b><small>${x[3]}</small></span><i aria-hidden="true">›</i></a>`).join("")}</section></aside></div>
+    <section class="qlinks"><h3>常用入口</h3>${[["#team", "fireext", "團隊擬真演練", "多人連線急救、000 火災"], ["#special", "police", "特殊教學", "院內代號、暴力、毒化災"], ["#pgy", "pgy", "PGY 新人專區", `已完成 ${pg.done} / ${pg.total}`], ["#rank", "levels", "個人排行榜", "試辦・本月只比投入"], ["#badges", "works", "我的勳章", "闖關與每日成就"], [PET_URL, "house", "寵物小屋", "養寵物、換裝、看任務"]].map(x => `<a href="${x[0]}"><span class="qi">${img(x[1])}</span><span><b>${x[2]}</b><small>${x[3]}</small></span><i aria-hidden="true">›</i></a>`).join("")}</section></aside></div>
     <div class="sec-h"><h2>學習區（依年資）</h2></div>
     <div class="zones">${ZONES.map(([id, n, s, a, c, live, yr]) => `<button class="zone ${live ? "" : "soon"}" style="--zz:var(${c})" ${live ? `data-z="${id}"` : 'aria-disabled="true"'}>
       <div><span class="yr">${yr}</span><b>${n}</b><span>${s}</span>${ZONE_Q[id] ? (q => `<div class="zp${q.n === q.tot ? " full" : ""}"><small>${q.n === q.tot ? "全部過關" : q.n ? "闖關進度" : "還沒開始"}<em>${q.n} / ${q.tot}</em></small><div class="zbar"><i style="width:${q.n / q.tot * 100}%"></i></div></div>`)(qProg(ZONE_Q[id])) : ""}<div class="st">${live ? (ZONE_Q[id] && qProg(ZONE_Q[id]).n ? "繼續學習" : "開始學習") : "建置中"}</div></div><div class="ill">${img(a)}</div></button>`).join("")}</div>
@@ -4620,6 +4640,64 @@ function checkMedals(){
   setTimeout(() => { confetti(); sheet(`<div class="mgot">${medalArt(tier, isZ ? q[2] : a[3], 132)}<small>獲得新勳章</small><h2>${esc(name)}</h2><p>${esc(why)}</p>${fresh.length > 1 ? `<p class="hint">還有 ${fresh.length - 1} 面新勳章，到「我的勳章」看看。</p>` : ""}
     <div class="row" style="justify-content:center"><a class="btn" style="text-decoration:none" href="#badges">我的勳章</a><button class="btn ghost" data-close>繼續</button></div></div>`); }, 500);
 }
+
+/* ================= 個人排行榜（試辦）：只比投入，不比能力 =================
+   分數由後端用雲端學習紀錄計算（hubBoard）。各組只公開前 10 名的名（不含姓），可匿名；其他人只看得到自己與前後名次。 */
+const RK = { m: "", g: "", data: {} };
+const RK_G = { new: ["新人組", "新進・第 1 年", "--z-treat"], senior: ["資深組", "第 2 年以上", "--z-leader"] };
+async function rankPage(){
+  setBar("個人排行榜", "試辦・只比投入，不比能力", "home", "--z-leader");
+  const v = $("view"), u = syncUser();
+  if (!BK_API()) { v.innerHTML = `<section class="panel"><p class="hint" style="margin:0">學習站還沒設定後端，暫時看不到排行榜。</p></section>`; return; }
+  if (!u) { v.innerHTML = `<section class="panel stack"><b>登入後才看得到排行榜</b><p class="hint" style="margin:0">排行榜用你的雲端學習紀錄計分，請先用員編登入。</p><div class="row"><button class="btn" data-rk="login">用員編登入</button></div></section>`;
+    v.onclick = e => { if (e.target.closest("[data-rk=login]") && ACC) ACC.goLogin(); }; return; }
+  if (SYNC.tm) { clearTimeout(SYNC.tm); SYNC.tm = 0; try { await bkApi("progPut", { data: JSON.stringify(hubPack()) }); } catch (e) {} }
+  const key = RK.m || "now", old = RK.data[key];
+  if (old) rankPaint(old); else v.innerHTML = `<div class="skel"><i></i><i></i><i></i></div><p class="hint">讀取排行榜…</p>`;
+  const r = await bkApi("hubBoard", { month: RK.m });
+  if (route !== "rank") return;
+  if (!r || !r.ok) { if (!old) v.innerHTML = `<section class="panel"><p class="hint" style="margin:0">${esc((r && r.error) || "讀取失敗")}${r && /未知的動作/.test(r.error || "") ? "（後端 Code.gs 需要更新到 2026.12.25 版）" : ""}</p></section>`; return; }
+  RK.data[key] = r; rankPaint(r);
+}
+function rankPaint(r){
+  const v = $("view"), me = r.me, cm = store.get("career-me", -1), myG = cm >= 2 ? "senior" : cm >= 0 ? "new" : "", anon = !!store.get("lb-anon", false);
+  const g = RK.g || (me && me.g) || myG || "new", G = r.groups[g] || { size: 0, top: [], imp: [] }, R = r.rule;
+  const mon = m => `${+m.slice(5)} 月`, medal = k => ["🥇", "🥈", "🥉"][k - 1] || "";
+  const meCard = !myG ? `<section class="panel stack rk-set"><b>先選你目前在哪一站，才會分到組別</b>
+      <div class="row">${CAREER.map((c, i) => `<button class="chip" data-rkme="${i}">${esc(c.y)}</button>`).join("")}</div>
+      <span class="hint">新進、第 1 年分到新人組；第 2 年以上分到資深組。選好後約 1 分鐘內更新。</span></section>`
+    : !me || !me.days ? `<section class="panel rk-me" style="--zz:var(${RK_G[myG][2]})"><div><small>${RK_G[myG][0]}・${mon(r.month)}</small><b>這個月還沒有紀錄</b><span>今天闖一關就會上榜：通過一關 ${R.pass} 分，當天有來再加 ${R.day} 分。</span></div><a class="btn" href="#quest">去闖關 →</a></section>`
+    : `<section class="panel rk-me" style="--zz:var(${RK_G[me.g || myG][2]})">
+      <div class="rk-big"><small>${RK_G[me.g || myG][0]}・${mon(r.month)}</small><b>第 ${me.rank} 名</b><span>／${me.size} 人</span></div>
+      <div class="rk-pts"><b data-n="${me.pts}">${me.pts.toLocaleString()}</b><small>分</small>
+        <em>${me.prev ? (me.pts >= me.prev ? `比上個月 +${me.pts - me.prev}` : `上個月 ${me.prev} 分`) : "這是你的第一個月"}</em></div>
+      <div class="rk-break"><span>✅ 闖關 ${me.pass} 關 <i>×${R.pass}</i></span><span>📅 有來 ${me.days} 天 <i>×${R.day}</i></span><span>🚑 擬真 ${me.sim} 場 <i>×${R.sim}</i></span></div>
+      <p class="rk-next">${me.rank === 1 ? "👑 目前是第一名，守住它！" : me.gap ? `再 <b>${me.gap}</b> 分就能往前一名（約 ${Math.ceil(me.gap / (R.pass + R.day))} 關）` : "跟前一名同分，再闖一關就超越！"}</p>
+      <ol class="rk-near">${me.near.map(x => `<li class="${x.me ? "me" : ""}"><b>${x.rank}</b><span>${x.me ? "你" : x.lab ? esc(x.lab) : "同組夥伴"}</span><em>${x.pts}</em></li>`).join("")}</ol></section>`;
+  v.innerHTML = `${petSyncHTML()}
+    <section class="hello rk-hero" style="--zz:var(--z-leader)"><div><h2>🏆 ${mon(r.month)}個人排行榜<small>試辦</small></h2><p>只比投入：闖關、每天來、參加團隊擬真。不看考試與擬真分數，不列入考核。每月 1 日重新開始。</p></div>
+      <select id="rkMon" aria-label="月份">${r.months.map(m => `<option value="${m}" ${m === r.month ? "selected" : ""}>${m.replace("-", " 年 ")} 月</option>`).join("")}</select></section>
+    ${meCard}
+    <div class="rk-tabs" role="tablist">${Object.keys(RK_G).map(k => `<button role="tab" aria-selected="${k === g}" data-rkg="${k}" style="--zz:var(${RK_G[k][2]})"><b>${RK_G[k][0]}</b><small>${RK_G[k][1]}・${(r.groups[k] || {}).size || 0} 人</small></button>`).join("")}</div>
+    <section class="panel rk-board" style="--zz:var(${RK_G[g][2]})">
+      ${G.top.length ? `<ol class="rk-list">${G.top.map(x => `<li class="${x.me ? "me" : ""} ${x.rank <= 3 ? "top" : ""}"><b>${medal(x.rank) || x.rank}</b><span>${esc(x.lab)}${x.me ? "<i>你</i>" : ""}</span><small>${x.days} 天</small><em>${x.pts.toLocaleString()}</em></li>`).join("")}</ol>
+        <p class="hint">只公開前 ${R.top} 名；其他人只看得到自己和前後的名次。</p>` : `<p class="hint" style="margin:0">這個月還沒有人上榜，第一名等你來拿！</p>`}
+    </section>
+    ${G.imp.length ? `<section class="panel rk-imp"><h3>📈 進步最多（跟自己上個月比）</h3><div>${G.imp.map((x, i) => `<span class="${x.me ? "me" : ""}"><b>${["🥇", "🥈", "🥉"][i]}</b>${esc(x.lab)}${x.me ? "（你）" : ""}<em>+${x.d}</em></span>`).join("")}</div></section>` : ""}
+    <details class="panel rk-rule"><summary>計分與公開規則</summary>
+      <ul><li>通過一關 <b>${R.pass}</b> 分（每天最多計 ${R.dayMax} 關）；當天有來 <b>${R.day}</b> 分；團隊擬真上場一場 <b>${R.sim}</b> 分。</li>
+        <li>寵物地圖、考試成績、擬真分數都不算分；排行榜不用 AI，也不列入考核。</li>
+        <li>分組依「急診成長地圖」你選的年資：新進、第 1 年是新人組，第 2 年以上是資深組。</li>
+        <li>各組只公開前 ${R.top} 名的名（不含姓）；不想顯示可以改成匿名，最後幾名永遠不顯示。</li>
+        <li>試辦一個月，月底會請大家填 3 題匿名問卷，再決定要不要繼續。</li></ul>
+      <label class="rk-anon"><input type="checkbox" id="rkAnon" ${anon ? "checked" : ""}> 我上榜時顯示「神秘學姊」，不顯示名字</label></details>`;
+  v.onclick = e => { const t = e.target.closest("[data-rkg]"), c = e.target.closest("[data-rkme]");
+    if (t) { RK.g = t.dataset.rkg; rankPaint(r); }
+    if (c) { store.set("career-me", +c.dataset.rkme); RK.data = {}; toast("已設定年資，正在更新排行榜…"); setTimeout(rankPage, 1500); } };
+  v.onchange = e => { if (e.target.id === "rkMon") { RK.m = e.target.value === r.months[0] ? "" : e.target.value; rankPage(); }
+    if (e.target.id === "rkAnon") { store.set("lb-anon", e.target.checked); RK.data = {}; toast(e.target.checked ? "上榜時會顯示「神秘學姊」（約 5 分鐘內生效）" : "上榜時會顯示你的名（約 5 分鐘內生效）"); } };
+}
+
 function badges(){
   setBar("我的勳章", "闖關與每日學習的紀錄", "home", "--z-leader");
   if (BK_API() && syncUser() && !SYNC.busy && Date.now() - SYNC.at > 60000) syncPull();
