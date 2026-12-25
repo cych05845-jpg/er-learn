@@ -1320,6 +1320,7 @@ body.lcfull .wrap{zoom:1}
 .pevo{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}@media (max-width:640px){.pevo{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .pev{display:grid;gap:4px;justify-items:center;text-align:center;border:1.5px solid var(--line);border-radius:16px;padding:10px;background:var(--surface)}.pev.now{border-color:var(--pc);box-shadow:0 0 0 3px color-mix(in oklab,var(--pc) 22%,transparent)}
 .pev .lvb{font-size:12px;font-weight:800;color:#fff;background:var(--pc);border-radius:999px;padding:2px 10px}.pev:not(.on) .lvb{background:var(--ink-2)}.pev small{font-size:12.5px}.pev em{font-style:normal;font-size:11px;color:var(--ink-2)}
+.petimg.aura1{filter:drop-shadow(0 0 10px #9FD8FF)}.petimg.aura2{filter:drop-shadow(0 0 16px #F5C518)}
 .plock{filter:brightness(0) opacity(.18)}
 .pdex{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 .pdc{display:grid;gap:3px;justify-items:center;text-align:center;border-radius:16px;padding:10px;background:color-mix(in oklab,var(--pc) 9%,var(--surface));border:1.5px solid color-mix(in oklab,var(--pc) 25%,var(--line))}.pdc.lock{background:var(--surface-2);border-color:var(--line)}
@@ -1351,8 +1352,6 @@ body.lcfull .wrap{zoom:1}
 .rk-near b,.rk-list b{text-align:center;font-size:18px}.rk-near em,.rk-list em{font-style:normal;font-weight:700;font-variant-numeric:tabular-nums}
 .rk-list{list-style:none;margin:0 0 8px;padding:0;display:grid;gap:4px}.rk-list li.top b{font-size:24px}.rk-list small{color:var(--muted,#889)}
 .rk-list span i{font-style:normal;font-size:12px;margin-left:6px;padding:1px 7px;border-radius:999px;background:var(--zz);color:#fff}
-.rk-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0 8px}.rk-tabs button{font:inherit;text-align:left;padding:10px 14px;border-radius:14px;border:2px solid transparent;background:var(--surface,#fff);color:inherit;cursor:pointer}
-.rk-tabs button[aria-selected=true]{border-color:var(--zz);background:color-mix(in srgb,var(--zz) 10%,var(--surface,#fff))}.rk-tabs b{display:block}.rk-tabs small{color:var(--muted,#667)}
 .rk-board{border-top:4px solid var(--zz)}.rk-imp h3{margin:0 0 8px;font-size:16px}.rk-imp div{display:flex;flex-wrap:wrap;gap:8px}
 .rk-imp span{padding:6px 12px;border-radius:999px;background:var(--surface2,rgba(0,0,0,.04))}.rk-imp span.me{font-weight:700}.rk-imp em{font-style:normal;margin-left:6px;color:#1B7D63;font-weight:700}
 .rk-rule summary{cursor:pointer;font-weight:700}.rk-rule ul{margin:8px 0;padding-left:20px;line-height:1.8}.rk-anon{display:flex;gap:8px;align-items:center;margin-top:6px}
@@ -1539,6 +1538,8 @@ const CPL = {}, itemByCode = {};
 for (const a in DATA) for (const c of DATA[a]) for (const p of c.complaints) if (!CPL[p.code]) CPL[p.code] = { attr:a, cat:c, p };
 for (const k in CPL) for (const it of CPL[k].p.items) itemByCode[it.c] = { ...it, cpl:k };
 const lvChip = l => `<span class="lv l${l||0}">${l||"—"}</span>`;
+/* 選擇題每次作答都重排選項：q.a 跟著換到新位置（檢傷級數 1–5 級維持順序） */
+function mixOpts(q){ const ix = shuffle(q.o.map((_, i) => i)); return Object.assign({}, q, { o: ix.map(i => q.o[i]), a: ix.indexOf(q.a) }); }
 function shuffle(a){ a = a.slice(); for (let i = a.length-1; i > 0; i--){ const j = Math.floor(Math.random()*(i+1)); [a[i],a[j]] = [a[j],a[i]]; } return a; }
 
 const ZONES = [
@@ -1787,10 +1788,27 @@ const PET_SP = {
   calico: { n: "貓咪", tag: "溫柔陪伴、療癒能量", trait: "貼心、親切、善於連結", c: "#9C5BC9", st: ["愛撒嬌的小貓咪", "開始學習，樂於互動", "技能進階，關懷夥伴", "療癒支援者・連結彼此"], lore: "三花貓幾乎都是母貓，因為決定橘色與黑色毛的基因在 X 染色體上。" }
 };
 const PET_ORDER = ["bear", "cat", "fox", "dragon", "pangolin", "calico"];
-const PET_STAGE = ["幼年期", "成長期", "進階期", "Leader 期"];
+const PET_STAGE = ["幼年期", "成長期", "探索期", "進階期", "救援期", "Leader 期", "指揮官", "覺醒"];
+const PET_FORM_N = ["幼年期", "成長期", "進階期", "Leader 期"];
+/* 8 階共用 4 張造型：同一張圖的後一階多光環與星章 */
+const FORM = s => [0, 1, 1, 2, 2, 3, 3, 3][Math.max(0, Math.min(7, s || 0))];
+const TIER = s => [0, 0, 1, 0, 1, 0, 1, 2][Math.max(0, Math.min(7, s || 0))];
+function aura(stage){ const t = TIER(stage); if (!t) return "";
+  const c = t === 2 ? "#F5C518" : "#9FD8FF", n = t === 2 ? 8 : 4;
+  return `<ellipse cx="100" cy="194" rx="${t === 2 ? 74 : 64}" ry="${t === 2 ? 13 : 10}" fill="none" stroke="${c}" stroke-width="${t === 2 ? 4 : 3}" opacity=".85"/>` +
+    [...Array(n)].map((_, i) => { const a = i / n * Math.PI * 2 + .4, x = 100 + Math.cos(a) * 86, y = 104 + Math.sin(a) * 82; return `<path d="M${x.toFixed(1)} ${(y - 8).toFixed(1)} l2.6 5.4 5.4 2.6 -5.4 2.6 -2.6 5.4 -2.6 -5.4 -5.4 -2.6 5.4 -2.6z" fill="${c}"/>`; }).join("") +
+    (t === 2 ? `<circle cx="100" cy="104" r="96" fill="none" stroke="#FFE9A8" stroke-width="6" opacity=".35"/>` : ""); }
+const withAura = (svg, stage) => TIER(stage) ? svg.replace(/<\/svg>\s*$/, aura(stage) + "</svg>") : svg;
 /* 進化條件：經驗值＋闖完指定的區 */
-const PET_GATE = [null, { xp: 200, any: ["c", "o"], txt: "闖完治療區或留觀區闖關地圖" }, { xp: 600, all: ["p", "r"], txt: "闖完兒科與急救區闖關地圖" }, { xp: 1200, all: ["t", "l"], txt: "闖完檢傷與 Leader 闖關地圖" }];
-const PET_XP = { food: 20, water: 10, snack: 30 };
+const PET_GATE = [null,
+  { xp: 200, any: ["c", "o"], txt: "闖完治療區或留觀區闖關地圖" },
+  { xp: 450, all: ["c", "o"], txt: "治療區與留觀區都闖完" },
+  { xp: 800, all: ["p"], txt: "闖完兒科闖關地圖" },
+  { xp: 1200, all: ["r"], txt: "闖完急救區闖關地圖" },
+  { xp: 1700, all: ["t"], txt: "闖完檢傷闖關地圖" },
+  { xp: 2300, all: ["l"], txt: "闖完 Leader 闖關地圖" },
+  { xp: 3000, all: ["s"], sims: 5, txt: "闖完特殊教學＋參加 5 場團隊擬真" }];
+const PET_XP = { food: 20, water: 10, snack: 30 };   // 8 階、門檻與寵物小屋（er-pet）同一套，改一邊就要改另一邊
 const ZONE_NAME = { c: "治療區", o: "留觀區", p: "兒科", r: "急救區", t: "檢傷", l: "Leader", s: "特殊教學" };
 
 /* ---------- 原創占位圖（SVG） ---------- */
@@ -1863,7 +1881,7 @@ function to3D(svg){
   return out;
 }
 
-function petSVG(sp, stage, opt = {}){ return to3D(petSVG0(sp, stage, opt)); }
+function petSVG(sp, stage, opt = {}){ return withAura(to3D(petSVG0(sp, FORM(stage), opt)), stage); }
 function petSVG0(sp, stage, opt = {}){
   const D = PET_DRAW[sp] || PET_DRAW.bear, c = (PET_SP[sp] || PET_SP.bear).c;
   if (stage <= 0) return `<svg viewBox="0 0 200 210" class="petsvg" role="img" aria-label="${PET_SP[sp].n}・幼年期"><ellipse cx="100" cy="196" rx="70" ry="8" fill="#000" opacity=".1"/>
@@ -1872,12 +1890,12 @@ function petSVG0(sp, stage, opt = {}){
     ${opt.awake ? "" : `<text x="150" y="70" font-size="22" fill="#7a8a9a">z</text><text x="164" y="52" font-size="15" fill="#7a8a9a">z</text>`}</svg>`;
   const acc = stage === 1 ? [PET_ACC.scarf(c), PET_ACC.steth()] : stage === 2 ? [PET_ACC.scarf(c), PET_ACC.steth(), PET_ACC.cap(), PET_ACC.kit()] : [PET_ACC.vest(), PET_ACC.steth(), PET_ACC.cap(), PET_ACC.horn(), PET_ACC.kit()];
   const sc = [.8, .86, .93, 1][stage], glow = stage === 3;
-  return `<svg viewBox="0 0 200 210" class="petsvg" role="img" aria-label="${PET_SP[sp].n}・${PET_STAGE[stage]}">${glow ? `<defs><radialGradient id="pg${sp}"><stop offset="0" stop-color="#FFE9A8" stop-opacity=".95"/><stop offset="1" stop-color="#FFE9A8" stop-opacity="0"/></radialGradient></defs><circle cx="100" cy="110" r="98" fill="url(#pg${sp})"/>` : ""}
+  return `<svg viewBox="0 0 200 210" class="petsvg" role="img" aria-label="${PET_SP[sp].n}・${PET_FORM_N[stage]}">${glow ? `<defs><radialGradient id="pg${sp}"><stop offset="0" stop-color="#FFE9A8" stop-opacity=".95"/><stop offset="1" stop-color="#FFE9A8" stop-opacity="0"/></radialGradient></defs><circle cx="100" cy="110" r="98" fill="url(#pg${sp})"/>` : ""}
     <ellipse cx="100" cy="194" rx="54" ry="7" fill="#000" opacity=".12"/>
     <g transform="translate(100 196) scale(${sc}) translate(-100 -196)">${D({ tails: sp === "fox" ? [1, 1, 3, 9][stage] : 1, wing: stage >= 2 })}${acc.join("")}</g>
     ${glow ? [[26, 40], [170, 50], [20, 150], [180, 138]].map(([x, y]) => `<path d="M${x} ${y - 9} l3 6 6 3 -6 3 -3 6 -3 -6 -6 -3 6 -3z" fill="#F5C518"/>`).join("") : ""}</svg>`;
 }
-const petArt = (sp, stage, opt) => PET_IMG[sp] && PET_IMG[sp][stage] ? `<img class="petimg" src="${PET_IMG[sp][stage]}" alt="${esc(PET_SP[sp].n)}・${PET_STAGE[stage]}" decoding="async">` : petSVG(sp, stage, opt);
+const petArt = (sp, stage, opt) => PET_IMG[sp] && PET_IMG[sp][FORM(stage)] ? `<img class="petimg ${TIER(stage) ? "aura" + TIER(stage) : ""}" src="${PET_IMG[sp][FORM(stage)]}" alt="${esc(PET_SP[sp].n)}・${PET_STAGE[stage]}" decoding="async">` : petSVG(sp, stage, opt);
 
 /* ---------- 狀態：從闖關進度算出拿到多少飼料、水、點心；餵了多少記在 pet ---------- */
 function zoneDone(z){ const Z = QUESTS[z]; if (!Z) return false; const st = store.get("quest-" + z, {}); return Z.stages.every((_, i) => (st[i] || 0) > 0); }
@@ -1889,12 +1907,14 @@ function petEarned(){
 }
 function petState(){
   const P = store.get("pet", null); if (!P) return null;
+  /* 舊版 4 階換算成 8 階（和寵物小屋同一個換算，只做一次） */
+  if (!P.v8) { P.stage = [0, 1, 4, 6][P.stage || 0] || 0; P.v8 = 1; store.set("pet", P); }
   const E = petEarned(); if (E.days.length !== (P.wd || []).length) { P.wd = E.days; store.set("pet", P); }
   const fed = P.fed || { food: 0, water: 0, snack: 0 }, have = { food: Math.max(0, E.food - fed.food), water: Math.max(0, E.water - fed.water), snack: Math.max(0, E.snack - fed.snack) };
   const xp = P.xp || 0, lv = Math.floor(xp / 100) + 1, stage = P.stage || 0, gate = PET_GATE[stage + 1];
   const gz = gate ? (gate.any || gate.all).map(z => ({ z, n: ZONE_NAME[z], ok: zoneDone(z), q: qProgZ(z) })) : [];
-  const zoneOk = gate ? (gate.any ? gz.some(x => x.ok) : gz.every(x => x.ok)) : false;
-  const can = !!gate && xp >= gate.xp && zoneOk;
+  const zoneOk = gate ? (gate.any ? gz.some(x => x.ok) : gz.every(x => x.ok)) : false;   // 最後一階還要看團隊擬真場次，只能在寵物小屋進化
+  const can = !!gate && !gate.sims && xp >= gate.xp && zoneOk;
   const zonesDone = Object.keys(QUESTS).filter(zoneDone);
   return { P, E, have, xp, lv, stage, gate, gz, zoneOk, can, zonesDone, total: have.food + have.water + have.snack };
 }
@@ -1916,7 +1936,7 @@ function petCard(){
       <span class="pcsay">${S.total ? `🍖${S.have.food} 💧${S.have.water} 🍰${S.have.snack}　${esc(PET_HUNGRY[Math.floor(Date.now() / 36e5) % PET_HUNGRY.length])}` : esc(pickCheer(PET_SAY, 7))}</span></div>
     <span class="go">${S.can ? "可以進化！" : S.total ? "去餵牠 →" : "看看牠 →"}</span></a>`;
 }
-const PET_SPstage = (sp, stage) => stage === 3 && PET_SP[sp].last ? PET_SP[sp].last : PET_STAGE[stage];
+const PET_SPstage = (sp, stage) => stage === 7 && PET_SP[sp].last ? PET_SP[sp].last : PET_STAGE[stage] || PET_STAGE[0];
 /* 闖關結果畫面：拿到什麼 */
 function petGainHTML(stars){
   if (!stars) return "";
@@ -1936,7 +1956,7 @@ function petPage(){
     <a class="pethouse" href="${PET_URL}"><span aria-hidden="true">🏠</span><span><b>進入寵物小屋</b><small>換裝、任務、圖鑑、紀錄都在這裡・和這裡的寵物是同一隻</small></span><em>前往 ›</em></a>
     <section class="pethero"><div class="petstage" id="petTap" role="button" tabindex="0" aria-label="摸摸牠">${petArt(S.P.sp, S.stage)}<div class="petbub" id="petBub" hidden></div></div>
       <div class="petinfo"><div class="pih"><h2>${esc(S.P.name || sp.n)}</h2><button class="mini" id="petRename">改名</button></div>
-        <div class="pitag"><span class="pclv">Lv.${S.lv}</span><b>${PET_SPstage(S.P.sp, S.stage)}</b><small>${esc(sp.n)}・${esc(sp.st[S.stage])}</small></div>
+        <div class="pitag"><span class="pclv">Lv.${S.lv}</span><b>第 ${S.stage + 1} 階・${PET_SPstage(S.P.sp, S.stage)}</b><small>${esc(sp.n)}・${esc(sp.st[FORM(S.stage)])}</small></div>
         <div class="pcbar big"><i style="width:${S.gate ? Math.min(100, S.xp / nx * 100) : 100}%"></i></div><small>${S.gate ? (S.xp >= nx ? `經驗 ${S.xp}・已達進化門檻 ${nx}，再完成闖關條件就能進化` : `經驗 ${S.xp} / ${nx}`) : `經驗 ${S.xp}・最終型態`}</small>
         <div class="paff" title="親密度">${[1, 2, 3, 4, 5].map(i => `<i class="${i <= aff ? "on" : ""}">♥</i>`).join("")}<small>親密度（每天摸摸、餵食會增加）</small></div>
         <div class="pfeed">${[["food", "🍖", "飼料", "闖過一關"], ["water", "💧", "水", "達成每日目標"], ["snack", "🍰", "點心", "闖關拿 3 星"]].map(([k, ic, n, how]) => `<button class="pfb" data-feed="${k}" ${S.have[k] ? "" : "disabled"}><i>${ic}</i><b>${n} ×${S.have[k]}</b><small>${how}・+${PET_XP[k]} 經驗</small></button>`).join("")}</div>
@@ -1944,9 +1964,10 @@ function petPage(){
         ${S.gate ? `<div class="pgate ${S.can ? "ok" : ""}"><b>進化到「${PET_STAGE[S.stage + 1]}」需要</b>
           <span class="${S.xp >= S.gate.xp ? "y" : ""}">${S.xp >= S.gate.xp ? "✓" : "○"} 經驗 ${S.gate.xp}（目前 ${S.xp}）</span>
           <span class="${S.zoneOk ? "y" : ""}">${S.zoneOk ? "✓" : "○"} ${esc(S.gate.txt)}：${S.gz.map(x => `${x.n} ${x.q.n}/${x.q.tot}`).join("、")}</span>
+          ${S.gate.sims ? `<a class="btn ghost" style="text-decoration:none" href="${PET_URL}">擬真場次與最後進化，到寵物小屋看 ›</a>` : ""}
           ${S.can ? `<button class="btn big" id="evolve">✨ 進化！</button>` : ""}</div>` : `<div class="pgate ok"><b>🎉 已經是最終型態：${esc(sp.st[3])}</b></div>`}
       </div></section>
-    <section class="panel"><h3 class="h3">成長路線</h3><div class="pevo">${[0, 1, 2, 3].map(i => `<div class="pev ${i <= S.stage ? "on" : ""} ${i === S.stage ? "now" : ""}"><span class="lvb">第 ${i + 1} 階・${i === 3 && sp.last ? sp.last : PET_STAGE[i]}</span>${i <= S.stage ? petArt(S.P.sp, i) : `<div class="plock">${petSVG(S.P.sp, i)}</div>`}<small>${esc(sp.st[i])}</small>${i ? `<em>${esc(PET_GATE[i].txt)}</em>` : `<em>領養</em>`}</div>`).join("")}</div></section>
+    <section class="panel"><h3 class="h3">成長路線</h3><div class="pevo">${PET_STAGE.map((_, i) => i).map(i => `<div class="pev ${i <= S.stage ? "on" : ""} ${i === S.stage ? "now" : ""}"><span class="lvb">第 ${i + 1} 階・${PET_SPstage(S.P.sp, i)}</span>${i <= S.stage ? petArt(S.P.sp, i) : `<div class="plock">${petSVG(S.P.sp, i)}</div>`}<small>${esc(sp.st[FORM(i)])}</small>${i ? `<em>${esc(PET_GATE[i].txt)}</em>` : `<em>領養</em>`}</div>`).join("")}</div></section>
     <section class="panel"><h3 class="h3">寵物圖鑑 <small>${dex.size} / ${PET_ORDER.length}・每闖完一張闖關地圖解鎖一隻</small></h3>
       <div class="pdex">${PET_ORDER.map(k => { const on = dex.has(k), s = PET_SP[k]; return `<div class="pdc ${on ? "" : "lock"}" style="--pc:${s.c}"><div class="pda">${on ? petArt(k, k === S.P.sp ? S.stage : 1) : `<div class="plock">${petSVG(k, 1)}</div>`}</div><b>${on ? esc(s.n) : "？？？"}</b><small>${on ? esc(s.tag) : "闖完下一張地圖解鎖"}</small>${on ? `<p>${esc(s.lore)}</p>` : ""}</div>`; }).join("")}</div></section>
     <section class="panel"><h3 class="h3">怎麼養</h3><ul class="phow"><li>🍖 闖過一關（1 星以上）得 1 份飼料</li><li>🍰 闖關拿到 3 星再加 1 份點心</li><li>💧 達成每日目標（今天過 1 關）得 1 瓶水</li><li>✨ 經驗夠了、而且闖完指定的區，就能進化</li><li>💤 不會餓壞、不會生病：輪班忙的時候，牠會乖乖等你</li></ul>
@@ -1969,7 +1990,7 @@ function petAdopt(){
     <section class="panel stack" id="adoptBox" hidden><b id="adoptT"></b><label class="fld">幫牠取名字（可以之後再改）<input id="petName" maxlength="8"></label><button class="btn big" id="adoptGo">領養！</button>
       <p class="hint">領養後，你之前闖過的關卡也會變成飼料，可以馬上餵。</p></section>`;
   v.onclick = e => { const b = e.target.closest("[data-sp]"); if (b) { pick = b.dataset.sp; v.querySelectorAll("[data-sp]").forEach(x => x.classList.toggle("on", x === b)); $("adoptBox").hidden = false; $("adoptT").textContent = `你選了：${PET_SP[pick].n}（${PET_SP[pick].tag}）`; $("petName").value = PET_SP[pick].n; $("adoptBox").scrollIntoView({ behavior: "smooth", block: "center" }); return; }
-    if (e.target.closest("#adoptGo") && pick) { store.set("pet", { sp: pick, name: ($("petName").value || "").trim().slice(0, 8) || PET_SP[pick].n, stage: 0, xp: 0, fed: { food: 0, water: 0, snack: 0 }, aff: 1, born: dayKey(), wd: [] }); confetti(); petPage(); } };
+    if (e.target.closest("#adoptGo") && pick) { store.set("pet", { sp: pick, name: ($("petName").value || "").trim().slice(0, 8) || PET_SP[pick].n, stage: 0, xp: 0, fed: { food: 0, water: 0, snack: 0 }, aff: 1, born: dayKey(), wd: [], v8: 1 }); confetti(); petPage(); } };
 }
 function petEvolve(){
   const S = petState(); if (!S || !S.can) return;
@@ -1977,7 +1998,7 @@ function petEvolve(){
   P.stage = to; store.set("pet", P);
   const ov = document.createElement("div"); ov.className = "pevov";
   ov.innerHTML = `<div class="pevbox"><div class="pevart"><div class="pevfrom">${petArt(P.sp, from)}</div><div class="pevto">${petArt(P.sp, to)}</div></div>
-    <h2>✨ ${esc(P.name || sp.n)} 進化了！</h2><b>${PET_SPstage(P.sp, to)}・${esc(sp.st[to])}</b><button class="btn big" id="pevOk">太棒了！</button></div>`;
+    <h2>✨ ${esc(P.name || sp.n)} 進化了！</h2><b>第 ${to + 1} 階・${PET_SPstage(P.sp, to)}・${esc(sp.st[FORM(to)])}</b><button class="btn big" id="pevOk">太棒了！</button></div>`;
   document.body.appendChild(ov); confetti(); $("pevOk").onclick = () => { ov.remove(); petPage(); };
 }
 
@@ -1991,7 +2012,8 @@ function hubMerge(k, a, b){
   if (a === undefined || a === null) return b; if (b === undefined || b === null) return a;
   const obj = x => x && typeof x === "object" && !Array.isArray(x);
   if (/^quest-/.test(k) && obj(a) && obj(b)) { const o = Object.assign({}, b); Object.keys(a).forEach(i => o[i] = Math.max(+a[i] || 0, +o[i] || 0)); return o; }
-  if (k === "daily" && obj(a) && obj(b)) { const o = Object.assign({}, b); Object.keys(a).forEach(d => { const x = a[d] || {}, y = o[d] || {}; o[d] = { pass: Math.max(x.pass || 0, y.pass || 0), try: Math.max(x.try || 0, y.try || 0) }; }); return o; }
+  if (k === "daily" && obj(a) && obj(b)) { const o = Object.assign({}, b); Object.keys(a).forEach(d => { const x = a[d] || {}, y = o[d] || {}; o[d] = { pass: Math.max(x.pass || 0, y.pass || 0), try: Math.max(x.try || 0, y.try || 0) }; if (x.f !== undefined || y.f !== undefined) o[d].f = Math.max(x.f || 0, y.f || 0); }); return o; }
+  if (k === "firsts" && obj(a) && obj(b)) { const o = Object.assign({}, b); Object.keys(a).forEach(i => { if (!o[i] || a[i] < o[i]) o[i] = a[i]; }); return o; }
   if (["medals", "wt-done", "rt-done", "resus-pre"].includes(k) && obj(a) && obj(b)) { const o = Object.assign({}, b); Object.keys(a).forEach(i => { if (a[i] && !o[i]) o[i] = a[i]; }); return o; }
   if ((/-best$/.test(k) || /^best-/.test(k)) && typeof a === "number" && typeof b === "number") return Math.max(a, b);
   if (k === "pet" && obj(a) && obj(b)) { const sa = (a.stage || 0) * 1e6 + (a.xp || 0), sb = (b.stage || 0) * 1e6 + (b.xp || 0), w = Object.assign({}, sa >= sb ? a : b);
@@ -2042,6 +2064,7 @@ async function syncPull(){
     const local = hubAll(), keys = new Set([...Object.keys(cloud), ...Object.keys(local)]);
     let changed = false; SYNC.skip = 1;
     keys.forEach(k => { if (k.startsWith("__")) return; const m = hubMerge(k, local[k], cloud[k]); if (JSON.stringify(m) !== JSON.stringify(local[k])) { store.set(k, m); changed = true; } });
+    markFirsts("0");   // 雲端帶下來、但沒有登記過的關卡：視為以前就通過
     SYNC.skip = 0; SYNC.pulled = 1;
     if (changed && typeof render === "function") { try { render(); } catch (e) {} }
     if (JSON.stringify(cloud) !== JSON.stringify(hubAll())) syncPush(true);
@@ -2061,7 +2084,7 @@ function bakHTML(u){ const L = bakList(u); if (!L.length) return "";
   return `<div class="petsync"><span>🗂 這台裝置上有收起來的學習紀錄：${L.map(b => `${b.pet ? `寵物「${esc(b.pet.name || "未命名")}」` : "闖關紀錄"}（${new Date(b.at).toLocaleString("zh-TW")} 收起）<button class="btn ghost" data-bak="${esc(b.k)}">確認是我的，還原</button>`).join("　")}</span></div>`; }
 document.addEventListener("click", async e => { const b = e.target.closest("[data-bak]"); if (!b) return; const u = syncUser(); if (!u) return;
   if (!confirm("還原後會「取代」你帳號目前的學習紀錄與寵物（雲端也會改成這份）。確定這份紀錄是你本人的嗎？")) return;
-  try { const o = JSON.parse(localStorage.getItem(b.dataset.bak)); SYNC.skip = 1; Object.keys(hubAll()).forEach(k => localStorage.removeItem("ed-hub:" + k)); Object.keys(o.data || {}).forEach(k => { if (!k.startsWith("__")) localStorage.setItem("ed-hub:" + k, JSON.stringify(o.data[k])); }); SYNC.skip = 0;
+  try { const o = JSON.parse(localStorage.getItem(b.dataset.bak)); SYNC.skip = 1; Object.keys(hubAll()).forEach(k => localStorage.removeItem("ed-hub:" + k)); Object.keys(o.data || {}).forEach(k => { if (!k.startsWith("__")) localStorage.setItem("ed-hub:" + k, JSON.stringify(o.data[k])); }); markFirsts("0"); SYNC.skip = 0;
     localStorage.removeItem(b.dataset.bak); ownSet(uidOf(u)); SYNC.pulled = 1;
     const r = await bkApi("progPut", { data: JSON.stringify(hubPack()) }); toast(r && r.ok ? "已還原並上傳到雲端" : "已還原在這台裝置，但上傳失敗：" + ((r && r.error) || ""), !(r && r.ok)); render(); } catch (x) { SYNC.skip = 0; toast("還原失敗", true); } });
 /* ---------- 我的帳號 ---------- */
@@ -2733,10 +2756,10 @@ function quiz(kind){
   setBar(tri ? "模擬筆試" : "情境判斷測驗", tri ? "20 題，80 分及格" : "選出最佳做法", tri ? "tassess" : "lassess", tri ? "--z-triage" : "--z-leader");
   let Q;
   if (tri) {
-    const k = shuffle(EXAM_Q).slice(0, 14).map(q => ({ q: q[0], o: q[1], a: q[2], why: q[3] }));
+    const k = shuffle(EXAM_Q).slice(0, 14).map(q => mixOpts({ q: q[0], o: q[1], a: q[2], why: q[3] }));
     const c = shuffle(CASES).slice(0, 6).map(x => ({ q: `${x.text}　${x.vitals}　→ 應判幾級？`, o: ["1 級", "2 級", "3 級", "4 級", "5 級"], a: x.lv - 1, why: `${x.keyText}。${x.why}` }));
     Q = shuffle(k.concat(c));
-  } else Q = shuffle(L_SJT).map(q => ({ q: q[0], o: q[1], a: q[2], why: q[3] }));
+  } else Q = shuffle(L_SJT).map(q => mixOpts({ q: q[0], o: q[1], a: q[2], why: q[3] }));
   let i = 0, ok = 0; const wrong = [];
   const show = () => {
     const q = Q[i];
@@ -2830,8 +2853,16 @@ const QUESTS = {
 /* ---------- 每日學習紀錄與勉勵 ---------- */
 const DAY_GOAL = 1;   // 每天目標：過 1 關
 const dayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+/* 每一關第一次通過的日期（"0"＝這個功能上線前就通過了）。掃描闖關紀錄，把還沒登記的補上，回傳新登記幾關 */
+function markFirsts(val){
+  const F = store.get("firsts", {}); let n = 0;
+  Object.keys(QUESTS).forEach(z => { const st = store.get("quest-" + z, {}); Object.keys(st).forEach(i => { if (st[i] > 0 && !F[z + i]) { F[z + i] = val; n++; } }); });
+  if (n) store.set("firsts", F); return n;
+}
 function logDaily(kind){
   const D = store.get("daily", {}), k = dayKey(), r = D[k] || { pass: 0, try: 0 };
+  if (r.f === undefined) r.f = r.pass || 0;   // f＝當天「第一次通過」的關數（排行榜只算這個）；pass 含重複闖關，用來算每日目標與連續天數
+  if (kind === "pass") r.f += markFirsts(k) ? 1 : 0;
   r[kind] = (r[kind] || 0) + 1; D[k] = r;
   const ks = Object.keys(D).sort(); while (ks.length > 90) delete D[ks.shift()];
   store.set("daily", D);
@@ -2871,7 +2902,7 @@ function afterCheer(stars){
 function questState(z){
   const Z = QUESTS[z], st = store.get("quest-" + z, {});
   const pre = store.get("resus-pre", {}), quiet = store.get("daily", null) === null;
-  Z.stages.forEach((s, i) => { const c = s[4]; const ok = c.auto ? c.auto() : c.check ? c.check.every(k => pre[k]) : false; if (ok && !st[i]) { st[i] = 3; if (!quiet) logDaily("pass"); } if (c.check && !ok && st[i]) delete st[i]; });
+  Z.stages.forEach((s, i) => { const c = s[4]; const ok = c.auto ? c.auto() : c.check ? c.check.every(k => pre[k]) : false; if (ok && !st[i]) { st[i] = 3; store.set("quest-" + z, st); if (quiet) markFirsts("0"); else logDaily("pass"); } if (c.check && !ok && st[i]) delete st[i]; });
   if (quiet) store.set("daily", {});
   store.set("quest-" + z, st);
   const unlocked = i => i === 0 || (st[i - 1] || 0) > 0;
@@ -4643,8 +4674,7 @@ function checkMedals(){
 
 /* ================= 個人排行榜（試辦）：只比投入，不比能力 =================
    分數由後端用雲端學習紀錄計算（hubBoard）。各組只公開前 10 名的名（不含姓），可匿名；其他人只看得到自己與前後名次。 */
-const RK = { m: "", g: "", data: {} };
-const RK_G = { new: ["新人組", "新進・第 1 年", "--z-treat"], senior: ["資深組", "第 2 年以上", "--z-leader"] };
+const RK = { m: "", data: {} };
 async function rankPage(){
   setBar("個人排行榜", "試辦・只比投入，不比能力", "home", "--z-leader");
   const v = $("view"), u = syncUser();
@@ -4660,40 +4690,33 @@ async function rankPage(){
   RK.data[key] = r; rankPaint(r);
 }
 function rankPaint(r){
-  const v = $("view"), me = r.me, cm = store.get("career-me", -1), myG = cm >= 2 ? "senior" : cm >= 0 ? "new" : "", anon = !!store.get("lb-anon", false);
-  const g = RK.g || (me && me.g) || myG || "new", G = r.groups[g] || { size: 0, top: [], imp: [] }, R = r.rule;
+  const v = $("view"), me = r.me, anon = !!store.get("lb-anon", false);
+  const G = r.groups.all || { size: 0, top: [], imp: [] }, R = r.rule;
   const mon = m => `${+m.slice(5)} 月`, medal = k => ["🥇", "🥈", "🥉"][k - 1] || "";
-  const meCard = !myG ? `<section class="panel stack rk-set"><b>先選你目前在哪一站，才會分到組別</b>
-      <div class="row">${CAREER.map((c, i) => `<button class="chip" data-rkme="${i}">${esc(c.y)}</button>`).join("")}</div>
-      <span class="hint">新進、第 1 年分到新人組；第 2 年以上分到資深組。選好後約 1 分鐘內更新。</span></section>`
-    : !me || !me.days ? `<section class="panel rk-me" style="--zz:var(${RK_G[myG][2]})"><div><small>${RK_G[myG][0]}・${mon(r.month)}</small><b>這個月還沒有紀錄</b><span>今天闖一關就會上榜：通過一關 ${R.pass} 分，當天有來再加 ${R.day} 分。</span></div><a class="btn" href="#quest">去闖關 →</a></section>`
-    : `<section class="panel rk-me" style="--zz:var(${RK_G[me.g || myG][2]})">
-      <div class="rk-big"><small>${RK_G[me.g || myG][0]}・${mon(r.month)}</small><b>第 ${me.rank} 名</b><span>／${me.size} 人</span></div>
+  const meCard = !me || !me.days ? `<section class="panel rk-me" style="--zz:var(--z-leader)"><div><small>${mon(r.month)}</small><b>這個月還沒有紀錄</b><span>今天闖一關就有名次：第一次通過一關 ${R.pass} 分，當天有來再加 ${R.day} 分。</span></div><a class="btn" href="#quest">去闖關 →</a></section>`
+    : `<section class="panel rk-me" style="--zz:var(--z-leader)">
+      <div class="rk-big"><small>${mon(r.month)}</small><b>第 ${me.rank} 名</b><span>／${me.size} 人</span></div>
       <div class="rk-pts"><b data-n="${me.pts}">${me.pts.toLocaleString()}</b><small>分</small>
         <em>${me.prev ? (me.pts >= me.prev ? `比上個月 +${me.pts - me.prev}` : `上個月 ${me.prev} 分`) : "這是你的第一個月"}</em></div>
-      <div class="rk-break"><span>✅ 闖關 ${me.pass} 關 <i>×${R.pass}</i></span><span>📅 有來 ${me.days} 天 <i>×${R.day}</i></span><span>🚑 擬真 ${me.sim} 場 <i>×${R.sim}</i></span></div>
+      <div class="rk-break"><span>✅ 新過關 ${me.pass} 關 <i>×${R.pass}</i></span><span>📅 有來 ${me.days} 天 <i>×${R.day}</i></span><span>🚑 擬真 ${me.sim} 場 <i>×${R.sim}</i></span></div>
       <p class="rk-next">${me.rank === 1 ? "👑 目前是第一名，守住它！" : me.gap ? `再 <b>${me.gap}</b> 分就能往前一名（約 ${Math.ceil(me.gap / (R.pass + R.day))} 關）` : "跟前一名同分，再闖一關就超越！"}</p>
-      <ol class="rk-near">${me.near.map(x => `<li class="${x.me ? "me" : ""}"><b>${x.rank}</b><span>${x.me ? "你" : x.lab ? esc(x.lab) : "同組夥伴"}</span><em>${x.pts}</em></li>`).join("")}</ol></section>`;
+      <ol class="rk-near">${me.near.map(x => `<li class="${x.me ? "me" : ""}"><b>${x.rank}</b><span>${x.me ? "你" : x.lab ? esc(x.lab) : "夥伴"}</span><em>${x.pts}</em></li>`).join("")}</ol></section>`;
   v.innerHTML = `${petSyncHTML()}
     <section class="hello rk-hero" style="--zz:var(--z-leader)"><div><h2>🏆 ${mon(r.month)}個人排行榜<small>試辦</small></h2><p>只比投入：闖關、每天來、參加團隊擬真。不看考試與擬真分數，不列入考核。每月 1 日重新開始。</p></div>
       <select id="rkMon" aria-label="月份">${r.months.map(m => `<option value="${m}" ${m === r.month ? "selected" : ""}>${m.replace("-", " 年 ")} 月</option>`).join("")}</select></section>
     ${meCard}
-    <div class="rk-tabs" role="tablist">${Object.keys(RK_G).map(k => `<button role="tab" aria-selected="${k === g}" data-rkg="${k}" style="--zz:var(${RK_G[k][2]})"><b>${RK_G[k][0]}</b><small>${RK_G[k][1]}・${(r.groups[k] || {}).size || 0} 人</small></button>`).join("")}</div>
-    <section class="panel rk-board" style="--zz:var(${RK_G[g][2]})">
+    <section class="panel rk-board" style="--zz:var(--z-leader)"><div class="label">${mon(r.month)}前 ${R.top} 名・共 ${G.size} 人有紀錄</div>
       ${G.top.length ? `<ol class="rk-list">${G.top.map(x => `<li class="${x.me ? "me" : ""} ${x.rank <= 3 ? "top" : ""}"><b>${medal(x.rank) || x.rank}</b><span>${esc(x.lab)}${x.me ? "<i>你</i>" : ""}</span><small>${x.days} 天</small><em>${x.pts.toLocaleString()}</em></li>`).join("")}</ol>
-        <p class="hint">只公開前 ${R.top} 名；其他人只看得到自己和前後的名次。</p>` : `<p class="hint" style="margin:0">這個月還沒有人上榜，第一名等你來拿！</p>`}
+        <p class="hint">只公開前 ${R.top} 名；第 ${R.top + 1} 名以後不顯示名字。</p>` : `<p class="hint" style="margin:0">這個月還沒有人上榜，第一名等你來拿！</p>`}
     </section>
     ${G.imp.length ? `<section class="panel rk-imp"><h3>📈 進步最多（跟自己上個月比）</h3><div>${G.imp.map((x, i) => `<span class="${x.me ? "me" : ""}"><b>${["🥇", "🥈", "🥉"][i]}</b>${esc(x.lab)}${x.me ? "（你）" : ""}<em>+${x.d}</em></span>`).join("")}</div></section>` : ""}
     <details class="panel rk-rule"><summary>計分與公開規則</summary>
-      <ul><li>通過一關 <b>${R.pass}</b> 分（每天最多計 ${R.dayMax} 關）；當天有來 <b>${R.day}</b> 分；團隊擬真上場一場 <b>${R.sim}</b> 分。</li>
+      <ul><li><b>第一次</b>通過一關 <b>${R.pass}</b> 分（每天最多計 ${R.dayMax} 關），重複闖同一關不加分，但每日目標和連續天數照算；當天有來 <b>${R.day}</b> 分；團隊擬真上場一場 <b>${R.sim}</b> 分。</li>
         <li>寵物地圖、考試成績、擬真分數都不算分；排行榜不用 AI，也不列入考核。</li>
-        <li>分組依「急診成長地圖」你選的年資：新進、第 1 年是新人組，第 2 年以上是資深組。</li>
-        <li>各組只公開前 ${R.top} 名的名（不含姓）；不想顯示可以改成匿名，最後幾名永遠不顯示。</li>
+        <li>全單位一組，只有前 ${R.top} 名和進步榜會顯示名（不含姓）；不想顯示可以改成匿名。</li>
         <li>試辦一個月，月底會請大家填 3 題匿名問卷，再決定要不要繼續。</li></ul>
       <label class="rk-anon"><input type="checkbox" id="rkAnon" ${anon ? "checked" : ""}> 我上榜時顯示「神秘學姊」，不顯示名字</label></details>`;
-  v.onclick = e => { const t = e.target.closest("[data-rkg]"), c = e.target.closest("[data-rkme]");
-    if (t) { RK.g = t.dataset.rkg; rankPaint(r); }
-    if (c) { store.set("career-me", +c.dataset.rkme); RK.data = {}; toast("已設定年資，正在更新排行榜…"); setTimeout(rankPage, 1500); } };
+  v.onclick = null;
   v.onchange = e => { if (e.target.id === "rkMon") { RK.m = e.target.value === r.months[0] ? "" : e.target.value; rankPage(); }
     if (e.target.id === "rkAnon") { store.set("lb-anon", e.target.checked); RK.data = {}; toast(e.target.checked ? "上榜時會顯示「神秘學姊」（約 5 分鐘內生效）" : "上榜時會顯示你的名（約 5 分鐘內生效）"); } };
 }
@@ -5004,8 +5027,8 @@ function lcBlockHTML(b, key){
     h += `<div class="lcchk" data-key="${key}">${b.check.map((x, i) => `<label><input type="checkbox" data-act="chk" data-i="${i}" ${s.includes(i) ? "checked" : ""}><span>${esc(x)}</span></label>`).join("")}</div><p class="hint lccnt">已勾 ${s.length} 項</p>`; }
   if (b.think) h += `<div class="lcthink"><div class="qbox">${esc(b.think.q)}</div><button class="btn ghost" data-act="rev">先想 30 秒，再看參考 ▾</button><div class="note" hidden>${esc(b.think.a)}</div></div>`;
   if (b.flip) h += `<div class="lcflip">${b.flip.map(x => `<button class="fcard" data-act="flip" aria-pressed="false"><span class="lff"><b>${esc(x[0])}</b><small>點一下看 Leader 怎麼接</small></span><span class="lfb">${esc(x[1]).replace(/\n/g, "<br>")}</span></button>`).join("")}</div>`;
-  if (b.mcq) h += `<div class="lcmcq" data-a="${b.mcq.a}"><div class="qbox">${esc(b.mcq.q)}</div><div class="opts">${b.mcq.o.map((o, j) => `<button data-act="mcq" data-j="${j}">${String.fromCharCode(65 + j)}　${esc(o)}</button>`).join("")}</div><div class="flashmsg ok" hidden>${esc(b.mcq.why)}</div></div>`;
-  if (b.branch) h += `<div class="lcbr"><div class="qbox">${esc(b.branch.q)}</div><div class="opts">${b.branch.o.map((o, j) => `<button data-act="br" data-j="${j}" data-good="${o[2] ? 1 : 0}">${String.fromCharCode(65 + j)}　${esc(o[0])}</button>`).join("")}</div>
+  if (b.mcq) { const mq = mixOpts(b.mcq); h += `<div class="lcmcq" data-a="${mq.a}"><div class="qbox">${esc(mq.q)}</div><div class="opts">${mq.o.map((o, j) => `<button data-act="mcq" data-j="${j}">${String.fromCharCode(65 + j)}　${esc(o)}</button>`).join("")}</div><div class="flashmsg ok" hidden>${esc(mq.why)}</div></div>`; }
+  if (b.branch) h += `<div class="lcbr"><div class="qbox">${esc(b.branch.q)}</div><div class="opts">${shuffle(b.branch.o.map((_, i) => i)).map((j, n) => `<button data-act="br" data-j="${j}" data-good="${b.branch.o[j][2] ? 1 : 0}">${String.fromCharCode(65 + n)}　${esc(b.branch.o[j][0])}</button>`).join("")}</div>
     ${b.branch.o.map((o, j) => `<div class="flashmsg ${o[2] ? "ok" : "bad"}" data-r="${j}" hidden>${o[2] ? "✓ 較好的做法" : "△ 想一想"}｜${esc(o[1])}</div>`).join("")}</div>`;
   if (b.order) { const sh = shuffle(b.order.items.map((x, i) => i)); if (sh.every((v, i) => v === i) && sh.length > 1) sh.reverse();
     h += `<div class="lcord" data-n="${b.order.items.length}"><p class="hint" style="margin:0">依正確順序點選：</p><div class="ordpool">${sh.map(i => `<button class="chip" data-act="ord" data-i="${i}">${esc(b.order.items[i])}</button>`).join("")}</div>
@@ -5292,7 +5315,7 @@ function qstage(z, i){
   }, () => qstage(z, i));
 }
 function miniQuiz(qs, onEnd, retry){
-  const Q = qs.map(q => ({ q: q[0], o: q[1], a: q[2], why: q[3] }));
+  const Q = qs.map(q => mixOpts({ q: q[0], o: q[1], a: q[2], why: q[3] }));
   let i = 0, ok = 0;
   const show = () => {
     const q = Q[i];
@@ -5551,6 +5574,7 @@ function handout(){
     <p class="foot">教材在新分頁開啟；讀完回到這頁會更新進度。</p>`;
 }
 
+markFirsts("0");   // 開站時：以前就通過、還沒登記的關卡，登記成「以前」，之後重複闖不會被當成第一次
 render();
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
 </script>
