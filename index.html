@@ -1299,6 +1299,10 @@ body.lcfull .wrap{zoom:1}
 .pch{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}.pclv{font-size:12.5px;font-weight:800;color:#fff;background:var(--pc,#3B5BA9);border-radius:999px;padding:2px 10px}
 .pcbar{height:8px;border-radius:99px;background:color-mix(in oklab,var(--pc,#3B5BA9) 16%,var(--surface-2));overflow:hidden;margin:8px 0 4px}.pcbar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--pc,#3B5BA9),color-mix(in oklab,var(--pc,#3B5BA9) 55%,#fff))}.pcbar.big{height:12px}
 .pcm small{color:var(--ink-2);font-size:12.5px}.pcsay{display:block;font-size:13.5px;margin-top:4px}
+.islcard{display:grid;grid-template-columns:150px minmax(0,1fr) auto;gap:16px;align-items:center;text-decoration:none;color:var(--ink);background:var(--surface);border:1.5px solid color-mix(in oklab,#0F6E70 30%,var(--line));border-radius:20px;overflow:hidden;padding-right:18px;box-shadow:var(--shadow);transition:transform .2s}.islcard:hover{transform:translateY(-2px)}
+.islcard .isa{position:relative;display:block;height:100%;min-height:112px}.islcard .isa>svg{width:100%;height:100%;display:block;object-fit:cover}.islcard .isa i{position:absolute;left:50%;bottom:14px;width:62px;translate:-50% 0;font-style:normal}.islcard .isa i svg,.islcard .isa i img{width:100%;height:auto;display:block}
+.islcard .ism{display:grid;gap:5px;padding:12px 0;line-height:1.5}.islcard .ism b{font-size:19px;line-height:1.3}.islcard .iss{display:flex;gap:6px;flex-wrap:wrap}.islcard em{font-style:normal;font-weight:700;font-size:14px;background:color-mix(in oklab,#0F6E70 13%,var(--surface));border-radius:99px;padding:2px 11px}.islcard .go{font-weight:800;background:#0F6E70;color:#fff;border-radius:99px;padding:9px 20px;white-space:nowrap}
+@media (max-width:520px){.islcard{grid-template-columns:112px minmax(0,1fr);gap:12px;padding-right:12px}.islcard .ism{padding:12px 0 0}.islcard .go{grid-column:2;justify-self:start;margin-bottom:12px}.islcard .isa{grid-row:1 / 3}.islcard .isa>svg{object-fit:cover}}
 @media (max-width:520px){.petcard{grid-template-columns:76px minmax(0,1fr)}.petcard .pcart{width:76px}.petcard .go{grid-column:1 / -1;justify-self:end}}
 .petgain{display:grid;grid-template-columns:64px 1fr;gap:12px;align-items:center;text-decoration:none;color:var(--ink);background:color-mix(in oklab,#E8A317 12%,var(--surface));border:1.5px dashed #E8A317;border-radius:16px;padding:8px 14px;margin-top:10px;text-align:left}.petgain .pgi{width:64px}.petgain small{display:block;color:var(--ink-2)}
 .pethero{display:grid;gap:18px;background:linear-gradient(160deg,color-mix(in oklab,var(--pc) 14%,var(--surface)),var(--surface));border:1.5px solid color-mix(in oklab,var(--pc) 28%,var(--line));border-radius:24px;padding:18px;margin-bottom:16px}
@@ -1713,6 +1717,7 @@ function home(){
     <section class="hello"><div><span class="hi-eyebrow"><i class="pulse" aria-hidden="true"></i>${greet()}<time>${hiDate()}</time></span><h2>${ME ? esc(given(ME.name)) + "，" : ""}今天想練哪一區？</h2><p>依你輪到的工作區域學習，一站一站往上。${cheer()}</p></div>${img("hospital")}</section>
     ${typeof askBarHTML === "function" ? askBarHTML() : ""}
     ${todayCard()}
+    ${islandCard()}
     ${petCard()}
     ${teamCard()}
     <a class="qbanner" href="#quest"><div class="ill" style="width:52px;height:52px;background:rgba(255,255,255,.92)">${img("map")}</div><div><b>急診成長地圖</b><span>新進 → 兒科 → 急救區 → 檢傷 → Leader，一站一站往上</span></div><span class="go">看我的地圖</span></a></div>
@@ -1924,6 +1929,15 @@ function petDex(S){ const own = S ? S.P.sp : ""; const n = S ? 1 + S.zonesDone.l
 const PET_SAY = ["今天也一起加油吧！", "你學會一件事，我就長大一點點。", "交班辛苦了，先喝口水。", "我在這裡等你闖下一關！", "累了就摸摸我，休息一下。", "你昨天學的，今天就用得上。", "有不懂的，記得問學長姐喔。"];
 const PET_HUNGRY = ["我聞到飼料的味道了！", "可以餵我嗎？", "肚子咕嚕咕嚕…"];
 
+/* ---------- 首頁：急診島入口（放在今日學習下面；先學習、拿到骰子再去玩） ---------- */
+function islandCard(){
+  const S = petState(), art = `<svg viewBox="0 0 150 110" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="150" height="110" fill="#A9DDF2"/><circle cx="122" cy="24" r="11" fill="#FFD766"/><path d="M0 78q38-10 75 0t75 0v32H0z" fill="#3FA9D6"/><ellipse cx="75" cy="84" rx="62" ry="19" fill="#F3D9A0"/><ellipse cx="75" cy="80" rx="55" ry="15" fill="#79B95A"/><path d="M36 78l13-29h9l13 29z" fill="#9A6A58"/><path d="M49 49h9l3 7-8-2-7 3z" fill="#FF7A3D"/><path d="M100 78V44h13v34z" fill="#fff"/><path d="M100 52h13v8h-13zM100 68h13v8h-13z" fill="#E5484D"/><path d="M98 44l8.5-9 8.5 9z" fill="#3E9E95"/>${[[26, 80], [46, 88], [70, 91], [95, 89], [117, 83]].map((q, i) => `<ellipse cx="${q[0]}" cy="${q[1]}" rx="8" ry="4" fill="${["#fff", "#FFC93C", "#fff", "#FF9BCF", "#fff"][i]}"/>`).join("")}</svg>`;
+  if (!S) return `<a class="islcard" href="#pet"><span class="isa">${art}</span><span class="ism"><b>急診島</b><span>先領養一隻寵物，就能帶牠去走島。</span></span><span class="go">去領養</span></a>`;
+  const P = S.P, m = P.map || {}, n = Math.max(0, S.E.food + S.E.water + (P.simN || 0) * 2 + (m.bonus === undefined ? 3 : m.bonus) - (m.used || 0)), w = P.world, day = Math.floor((Date.now() + 8 * 36e5) / 864e5);
+  const night = w && w.nr && !w.nr.over ? `夜班走到 0${w.nr.l}:00，還沒下班` : !w || w.nf !== day ? "今天第一班夜班免費" : "";
+  return `<a class="islcard" href="${PET_URL}#map"><span class="isa">${art}<i>${petArt(P.sp, S.stage)}</i></span><span class="ism"><b>急診島</b><span class="iss"><em>${n ? `有 ${n} 顆骰子` : "沒有骰子"}</em>${night ? `<em>${night}</em>` : ""}</span><span>${n ? "帶寵物去走島，答對就蓋急救站。" : "過一關就有 1 顆骰子。"}</span></span><span class="go">去玩</span></a>`;
+}
+
 /* ---------- 首頁小卡 ---------- */
 const PET_URL = "https://cych05845-jpg.github.io/er-pet/";
 function petCard(){
@@ -2017,6 +2031,8 @@ function hubMerge(k, a, b){
   if (["medals", "wt-done", "rt-done", "resus-pre"].includes(k) && obj(a) && obj(b)) { const o = Object.assign({}, b); Object.keys(a).forEach(i => { if (a[i] && !o[i]) o[i] = a[i]; }); return o; }
   if ((/-best$/.test(k) || /^best-/.test(k)) && typeof a === "number" && typeof b === "number") return Math.max(a, b);
   if (k === "pet" && obj(a) && obj(b)) { const sa = (a.stage || 0) * 1e6 + (a.xp || 0), sb = (b.stage || 0) * 1e6 + (b.xp || 0), w = Object.assign({}, sa >= sb ? a : b);
+    /* 地圖進度（骰子、急診島、夜班）只在寵物小屋更新，另外比版本，避免被這台的舊資料蓋掉 */
+    const mv = p => (p.mrev || 0) * 1e6 + ((p.map && p.map.used) || 0) * 10 + (p.world ? 1 : 0), nw = mv(a) > mv(b) ? a : b; ["map", "world", "mrev", "simN"].forEach(x => { if (nw[x] !== undefined) w[x] = nw[x]; });
     w.wd = [...new Set([...(a.wd || []), ...(b.wd || [])])].sort(); w.aff = Math.max(a.aff || 0, b.aff || 0); return w; }
   return a;
 }
