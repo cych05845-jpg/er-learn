@@ -1935,7 +1935,7 @@ function islandCard(){
   if (!S) return `<a class="islcard" href="#pet"><span class="isa">${art}</span><span class="ism"><b>寵物遊戲室</b><span>先領養一隻寵物，就能帶牠來玩。</span></span><span class="go">去領養</span></a>`;
   const P = S.P, m = P.map || {}, n = Math.max(0, S.E.food + S.E.water + (P.simN || 0) * 2 + (m.bonus === undefined ? 3 : m.bonus) - (m.used || 0)), w = P.world, day = Math.floor((Date.now() + 8 * 36e5) / 864e5);
   const night = w && w.nr && !w.nr.over ? `夜班走到 0${w.nr.l}:00，還沒下班` : !w || w.nf !== day ? "今天第一班夜班免費" : "";
-  return `<a class="islcard" href="${PET_URL}#map"><span class="isa">${art}<i>${petArt(P.sp, S.stage)}</i></span><span class="ism"><b>寵物遊戲室</b><span class="iss"><em>${n ? `有 ${n} 顆骰子` : "沒有骰子"}</em>${night ? `<em>${night}</em>` : ""}</span><span>${n ? "急診島點燈、夜班醫院闖關，帶寵物來玩。" : "過一關就有 1 顆骰子。"}</span></span><span class="go">去玩</span></a>`;
+  return `<a class="islcard" href="${PET_URL}#map"><span class="isa">${art}<i>${petArt(P.sp, S.stage)}</i></span><span class="ism"><b>寵物遊戲室</b><span class="iss"><em>${n ? `有 ${n} 顆骰子` : "沒有骰子"}</em>${night ? `<em>${night}</em>` : ""}</span><span>${n ? "急診島點燈開秘境，夜班醫院走到天亮。" : "過一關就有 1 顆骰子。"}</span></span><span class="go">去玩</span></a>`;
 }
 
 /* ---------- 首頁小卡 ---------- */
