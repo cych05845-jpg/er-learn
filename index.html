@@ -1933,7 +1933,8 @@ function islandCard(){
   const S = petState(), art = `<svg viewBox="0 0 150 110" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="150" height="110" fill="#A9DDF2"/><circle cx="122" cy="24" r="11" fill="#FFD766"/><path d="M0 78q38-10 75 0t75 0v32H0z" fill="#3FA9D6"/><ellipse cx="75" cy="84" rx="62" ry="19" fill="#F3D9A0"/><ellipse cx="75" cy="80" rx="55" ry="15" fill="#79B95A"/><path d="M36 78l13-29h9l13 29z" fill="#9A6A58"/><path d="M49 49h9l3 7-8-2-7 3z" fill="#FF7A3D"/><path d="M100 78V44h13v34z" fill="#fff"/><path d="M100 52h13v8h-13zM100 68h13v8h-13z" fill="#E5484D"/><path d="M98 44l8.5-9 8.5 9z" fill="#3E9E95"/>${[[26, 80], [46, 88], [70, 91], [95, 89], [117, 83]].map((q, i) => `<ellipse cx="${q[0]}" cy="${q[1]}" rx="8" ry="4" fill="${["#fff", "#FFC93C", "#fff", "#FF9BCF", "#fff"][i]}"/>`).join("")}</svg>`;
   if (!S) return `<a class="islcard" href="#pet"><span class="isa">${art}</span><span class="ism"><b>寵物遊戲室</b><span>先領養一隻寵物，就能帶牠來玩。</span></span><span class="go">去領養</span></a>`;
   const P = S.P, m = P.map || {}, n = Math.max(0, S.E.food + S.E.water + (P.simN || 0) * 2 + (m.bonus === undefined ? 3 : m.bonus) - (m.used || 0)), w = P.world, day = Math.floor((Date.now() + 8 * 36e5) / 864e5);
-  const night = w && w.nr && !w.nr.over ? `夜班走到 0${w.nr.l}:00，還沒下班` : !w || w.nf !== day ? "今天第一班夜班免費" : "";
+  const left = ["mf", "nf", "ad"].filter(k => !w || w[k] !== day).length, ok = dailyStat().t.pass >= DAY_GOAL;   // 大富翁、夜班、阿里山：當天過 1 關，各送一場
+  const night = w && w.nr && !w.nr.over ? `夜班走到 0${w.nr.l}:00，還沒下班` : ok ? (left ? `今天還有 ${left} 場免費` : "") : "今天過 1 關，送 3 場免費";
   return `<a class="islcard" href="${PET_URL}#map"><span class="isa">${art}<i>${petArt(P.sp, S.stage)}</i></span><span class="ism"><b>寵物遊戲室</b><span class="iss"><em>${n ? `有 ${n} 顆骰子` : "沒有骰子"}</em>${night ? `<em>${night}</em>` : ""}</span><span>${n ? "急診島點燈開秘境，大富翁跟對手搶地，夜班一個人顧 6 床，阿里山等日出。" : "過一關就有 1 顆骰子。"}</span></span><span class="go">去玩</span></a>`;
 }
 
@@ -1954,7 +1955,7 @@ const PET_SPstage = (sp, stage) => stage === 7 && PET_SP[sp].last ? PET_SP[sp].l
 function petGainHTML(stars){
   if (!stars) return "";
   const P = store.get("pet", null), sp = P ? PET_SP[P.sp] : null;
-  return `<a class="petgain" href="#pet"><span class="pgi">${P ? petArt(P.sp, P.stage || 0) : petSVG("bear", 0)}</span><span><b>獲得 🍖 飼料 ×1${stars >= 3 ? "、🍰 點心 ×1" : ""}</b><small>${P ? `去餵 ${esc(P.name || sp.n)} ›` : "還沒有寵物？去領養一隻 ›"}</small></span></a>`;
+  return `<a class="petgain" href="#pet"><span class="pgi">${P ? petArt(P.sp, P.stage || 0) : petSVG("bear", 0)}</span><span><b>獲得 🍖 飼料 ×1${stars >= 3 ? "、🍰 點心 ×1" : ""}</b><small>${P ? `去餵 ${esc(P.name || sp.n)} ›` : "還沒有寵物？去領養一隻 ›"}</small></span></a>` + (P && dailyStat().t.pass === DAY_GOAL ? `<a class="petgain" href="${PET_URL}#map"><span class="pgi" style="font-size:36px;line-height:1.2;text-align:center">🎲</span><span><b>遊戲室開了 3 場免費</b><small>大富翁、夜班、阿里山，今天各一場 ›</small></span></a>` : "");
 }
 
 /* ---------- 寵物頁 ---------- */
