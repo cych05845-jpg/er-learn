@@ -1102,6 +1102,19 @@ body.lcfull .lfig svg{max-height:46vh}
 @media (min-width:1500px){body.lcfull .cwpage{zoom:1.38}}
 @media (min-width:1850px){body.lcfull .cwpage{zoom:1.6}}
 
+/* 首頁最上面：置頂公告，按「知道了」換成個人排行榜 */
+.pinc,.rkc{border-radius:20px;padding:14px 16px;box-shadow:var(--shadow);color:var(--ink)}
+.pinc{display:grid;gap:8px;background:linear-gradient(120deg,color-mix(in oklab,#E07A2B 20%,var(--surface)),var(--surface) 78%);border:2px solid color-mix(in oklab,#E07A2B 60%,var(--line))}
+.pinc .pt{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.pinc .pt em{font-style:normal;font-weight:800;font-size:13px;background:#B4530F;color:#fff;border-radius:99px;padding:3px 11px}.pinc .pt time{font-size:13px;color:var(--ink-2)}
+.pinc h2{font-size:19px;line-height:1.4;margin:0}.pinc p{margin:0;font-size:15.5px;line-height:1.7}
+.pinc .pr{display:flex;gap:8px;flex-wrap:wrap;margin-top:2px}.pinc .pr>*{flex:0 1 auto;min-height:44px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+.pinhear{margin-left:auto;font:inherit;font-size:14px;font-weight:700;min-height:40px;padding:4px 13px;border-radius:99px;border:1.5px solid color-mix(in oklab,#E07A2B 50%,var(--line));background:var(--surface);color:var(--ink);cursor:pointer}.pinhear[aria-pressed=true]{background:#B4530F;color:#fff;border-color:#B4530F}
+.rkc{display:block;text-decoration:none;background:linear-gradient(120deg,color-mix(in oklab,var(--z-leader) 14%,var(--surface)),var(--surface) 78%);border:1.5px solid color-mix(in oklab,var(--z-leader) 34%,var(--line))}
+.rkc .rkh{display:flex;align-items:center;gap:8px;font-size:17px;font-weight:800}.rkc .rkh span{margin-left:auto;font-size:14px;color:var(--z-leader);white-space:nowrap}
+.rkc ol{list-style:none;margin:10px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.rkc li{display:grid;justify-items:center;gap:1px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:7px 4px;min-width:0}.rkc li.me{outline:2px solid var(--z-leader)}
+.rkc li i{font-style:normal;font-size:22px;line-height:1.2}.rkc li b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}.rkc li em{font-style:normal;font-size:13px;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.rkc p{margin:9px 0 0;font-size:14.5px;line-height:1.6}
+@media (prefers-reduced-motion:no-preference){.rkc.in{animation:popin .35s ease}}
 .qlinks{display:none}
 @media (min-width:1100px){.qlinks{display:grid;gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px;box-shadow:var(--shadow)}
   .qlinks h3{margin:2px 6px 4px;font-size:15px}
@@ -1652,6 +1665,7 @@ const canAnnounce = () => !!(ME && ME.has);
   for (const [f, set] of [["board.json", v => { BOARD_STATIC = v; if (BOARD_SRC !== "center") { BOARD = v; BOARD_SRC = "json"; } }], ["works.json", v => WORKS = v]]) {
     try { const r = await fetch(f, { cache: "no-store" }); if (r.ok) { const j = await r.json(); if (Array.isArray(j) && j.length) set(j); } } catch (e) {}
   }
+  PIN_RDY = true; if (route === "home") topPaint();
   if (ACC) try { const r = await ACC.api("boardList"); if (r.ok && r.items.length) { BOARD = r.items; BOARD_SRC = "center"; } } catch (e) {}
   if (["home", "news", "works"].includes(route)) render();
 })();
@@ -1709,10 +1723,53 @@ const greet = () => { const h = new Date().getHours(); return h >= 23 || h < 5 ?
 const hiDate = () => { const n = new Date(); return `${n.getMonth() + 1}/${n.getDate()} 週${"日一二三四五六"[n.getDay()]}`; };
 const given = n => { n = String(n || "").trim(); return n.length === 3 ? n.slice(1) : n; };
 const cheer = () => ["忙了一整班，記得先喝口水。", "今天也謝謝你守護急診。", "學一點就好，慢慢來。", "累了就去遊戲區喘口氣。", "有不懂的，隨時問學長姐。"][Math.floor(Date.now() / 864e5) % 5];
+/* ---------- 首頁最上面：置頂公告 → 按「知道了」→ 個人排行榜 ----------
+   公告標籤填「置頂」就會掛在這裡，滿 14 天自動收起。只記在這台裝置有沒有按過，不回傳、不做已讀名單。 */
+let PIN_RDY = false;
+const pinKey = n => n.d + "|" + n.t, pinLS = (k, v) => { try { return v === undefined ? localStorage.getItem(k) : localStorage.setItem(k, v); } catch (e) { return null; } };
+function pinned(){
+  const lim = new Date(Date.now() - 14 * 864e5), p = x => String(x).padStart(2, "0"), min = `${lim.getFullYear()}-${p(lim.getMonth() + 1)}-${p(lim.getDate())}`;
+  const n = BOARD.concat(BOARD === BOARD_STATIC ? [] : BOARD_STATIC).filter(x => x.tag === "置頂" && !x.hide && x.d <= today() && x.d >= min).sort((a, b) => b.d.localeCompare(a.d))[0];
+  return n && pinLS("er-pin-ok") !== pinKey(n) ? n : null;
+}
+const rkGet = () => { const u = syncUser(); if (!u) return null; try { const o = JSON.parse(pinLS("er-rk") || "null"); return o && o.id === uidOf(u) && o.r.month === today().slice(0, 7) ? o : null; } catch (e) { return null; } };
+function rkCard(cls){
+  const m = +today().slice(5, 7), o = rkGet(), head = t => `<div class="rkh">🏆 ${m} 月個人排行榜<span>${t} ›</span></div>`;
+  if (!syncUser()) return `<a class="rkc ${cls || ""}" href="#rank">${head("登入看")}<p>登入就看得到前 3 名，還有你自己的名次。</p></a>`;
+  if (!o) return `<a class="rkc ${cls || ""}" href="#rank">${head("看全部")}<p>讀取中…</p></a>`;
+  const G = o.r.groups.all || { top: [] }, me = o.r.me, L = G.top.slice(0, 3);
+  return `<a class="rkc ${cls || ""}" href="#rank">${head("看全部")}${L.length ? `<ol>${L.map(x => `<li class="${x.me ? "me" : ""}"><i>${["🥇", "🥈", "🥉"][x.rank - 1] || x.rank}</i><b>${esc(x.lab)}</b><em>${x.pts.toLocaleString()} 分</em></li>`).join("")}</ol>` : ""}
+    <p>${me && me.days ? `你現在<b>第 ${me.rank} 名</b>，${me.pts.toLocaleString()} 分。${me.rank === 1 ? "守住第一名！" : me.gap ? `再 ${me.gap} 分就往前一名。` : "跟前一名同分，再闖一關就超越。"}` : L.length ? "你這個月還沒上榜，今天過一關就有名次。" : "這個月還沒有人上榜，第一名等你來拿。"}</p></a>`;
+}
+function pinCard(n){
+  const href = n.go ? `#${n.go}` : n.u || "", own = /^https:\/\/cych05845-jpg\.github\.io\//.test(href);
+  return `<section class="pinc" aria-label="置頂公告"><div class="pt"><em>📢 公告</em><time>${esc(String(n.d).slice(5).replace("-", "/"))}</time>${"speechSynthesis" in window ? `<button class="pinhear" data-pin="hear" aria-pressed="false">🔊 聽公告</button>` : ""}</div>
+    <h2>${esc(n.t)}</h2>${String(n.b || "").trim().split(/\n+/).filter(Boolean).map(p => `<p>${linkify(p)}</p>`).join("")}
+    <div class="pr"><button class="btn" data-pin="ok">知道了，看排行榜</button>${href ? `<a class="btn ghost" href="${esc(href)}" ${n.go || own ? "" : 'target="_blank" rel="noopener"'}>${own ? "去玩" : "前往"}</a>` : ""}</div></section>`;
+}
+const topHTML = cls => { if (!PIN_RDY) return `<div class="rkc" aria-hidden="true"><div class="rkh">&nbsp;</div><p>&nbsp;</p></div>`; const n = pinned(); return n ? pinCard(n) : rkCard(cls); };
+function topPaint(cls){ const e = $("topSlot"); if (!e) return; e.innerHTML = topHTML(cls); if (PIN_RDY && !e.querySelector(".pinc")) rkFill(); }
+let RK_BUSY = 0;
+async function rkFill(){
+  const u = syncUser(), o = rkGet(); if (!u || !BK_API() || RK_BUSY || (o && Date.now() - o.at < 3e5)) return;
+  RK_BUSY = 1; let r = null; try { r = await bkApi("hubBoard", { month: "" }); } catch (e) {} RK_BUSY = 0;
+  const e = $("topSlot"); if (r && r.ok) { pinLS("er-rk", JSON.stringify({ id: uidOf(u), at: Date.now(), r: { month: r.month, groups: { all: { top: ((r.groups.all || {}).top || []).slice(0, 3) } }, me: r.me } })); if (e && !e.querySelector(".pinc")) e.innerHTML = rkCard(); }
+  else if (!o && e && e.querySelector(".rkc p")) e.querySelector(".rkc p").textContent = "現在讀不到，點進去再試一次。";
+}
+const hush = () => { try { speechSynthesis.cancel(); } catch (e) {} };
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-pin]"); if (!b) return; const n = pinned(); if (!n) return;
+  if (b.dataset.pin === "ok") { hush(); pinLS("er-pin-ok", pinKey(n)); topPaint("in"); return; }
+  if (b.getAttribute("aria-pressed") === "true") { hush(); return; }
+  hush(); const say = new SpeechSynthesisUtterance([n.t].concat(String(n.b || "").split(/\n+/)).join("。").replace(/https?:\S+/g, "").replace(/\p{Extended_Pictographic}/gu, "").replace(/([。！？，])。/g, "$1"));
+  const V = speechSynthesis.getVoices(), v = V.find(x => /zh[-_]TW/i.test(x.lang)) || V.find(x => /^zh|cmn/i.test(x.lang)); if (v) say.voice = v; say.lang = "zh-TW"; say.rate = 1;
+  const set = on => { b.setAttribute("aria-pressed", on); b.textContent = on ? "■ 停止" : "🔊 聽公告"; }; say.onend = say.onerror = () => set(false); set(true); speechSynthesis.speak(say);
+});
+addEventListener("hashchange", hush); addEventListener("pagehide", hush);
 function home(){
   setBar(innerWidth >= 1100 ? "首頁" : "嘉基急診學習站", "急診各區訓練", null);
   const pg = pgyProgress();
-  $("view").innerHTML = `<div class="homtop"><div class="homl">
+  $("view").innerHTML = `<div class="homtop"><div class="homl"><div id="topSlot">${topHTML()}</div>
     <section class="hello"><div><span class="hi-eyebrow"><i class="pulse" aria-hidden="true"></i>${greet()}<time>${hiDate()}</time></span><h2>${ME ? esc(given(ME.name)) + "，" : ""}今天想練哪一區？</h2><p>依你輪到的工作區域學習，一站一站往上。${cheer()}</p></div>${img("hospital")}</section>
     ${typeof askBarHTML === "function" ? askBarHTML() : ""}
     ${todayCard()}
@@ -1737,7 +1794,7 @@ function home(){
     </div>
     <p class="foot">本站為急診部教育訓練之用，非正式醫療紀錄，也不取代臨床判斷。插圖 OpenMoji（CC BY-SA 4.0）。</p>`;
   $("view").onclick = e => { const b = e.target.closest("[data-z]"); if (b) go(b.dataset.z); };
-  teamFill();
+  teamFill(); if (PIN_RDY && !document.querySelector("#topSlot .pinc")) rkFill();
 }
 /* ---------- 首頁：團隊賽卡片（排行榜／我的隊伍，資料來自後端，5 分鐘快取） ---------- */
 const TC_STORY = ["春節守夜", "梅雨與腸病毒", "夏日熱浪", "寒冬守護戰"];
@@ -2172,7 +2229,8 @@ function bmDraw(){
           <label>日期<input type="date" id="bD" value="${esc(it ? it.d : today())}"></label>
           <label>標籤<input id="bTag" list="bTags" maxlength="12" value="${esc(it ? it.tag || "" : "公告")}"></label>
         </div>
-        <datalist id="bTags"><option value="公告"><option value="課程"><option value="作業"><option value="報告"><option value="提醒"><option value="新功能"></datalist>
+        <datalist id="bTags"><option value="公告"><option value="置頂"><option value="課程"><option value="作業"><option value="報告"><option value="提醒"><option value="新功能"></datalist>
+        <p class="hint" style="margin:0">標籤填「置頂」：掛在首頁最上面，按「知道了」就換成排行榜，滿 14 天自動收起。</p>
         <label>標題（首頁顯示這一行）<input id="bT" maxlength="120" value="${esc(it ? it.t : "")}" placeholder="例：11/3 檢傷筆試改到急診討論室"></label>
         <label>詳細內容（可省略；有內容的公告點開才看得到）<textarea id="bB" placeholder="時間、地點、要準備的東西…">${esc(it ? it.b || "" : "")}</textarea></label>
         <label>點了要去哪裡（可省略）<input id="bL" value="${esc(link)}" placeholder="完整網址 https://…，或站內頁面：treat、obs、peds、resus、triage、leader、special"></label>
