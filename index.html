@@ -1861,6 +1861,8 @@ function aura(stage){ const t = TIER(stage); if (!t) return "";
     (t === 2 ? `<circle cx="100" cy="104" r="96" fill="none" stroke="#FFE9A8" stroke-width="6" opacity=".35"/>` : ""); }
 const withAura = (svg, stage) => TIER(stage) ? svg.replace(/<\/svg>\s*$/, aura(stage) + "</svg>") : svg;
 /* 進化條件：經驗值＋闖完指定的區 */
+/* 等級：每 100 經驗升 1 級，55 級以後每級 300。er-pet/index.html 有同一條，要一起改 */
+const lvOf = x => x < 5400 ? Math.floor(x / 100) + 1 : 55 + Math.floor((x - 5400) / 300);
 const PET_GATE = [null,
   { xp: 200, any: ["c", "o"], txt: "闖完治療區或留觀區闖關地圖" },
   { xp: 450, all: ["c", "o"], txt: "治療區與留觀區都闖完" },
@@ -1972,7 +1974,7 @@ function petState(){
   if (!P.v8) { P.stage = [0, 1, 4, 6][P.stage || 0] || 0; P.v8 = 1; store.set("pet", P); }
   const E = petEarned(); if (E.days.length !== (P.wd || []).length) { P.wd = E.days; store.set("pet", P); }
   const fed = P.fed || { food: 0, water: 0, snack: 0 }, have = { food: Math.max(0, E.food - fed.food), water: Math.max(0, E.water - fed.water), snack: Math.max(0, E.snack - fed.snack) };
-  const xp = P.xp || 0, lv = Math.floor(xp / 100) + 1, stage = P.stage || 0, gate = PET_GATE[stage + 1];
+  const xp = P.xp || 0, lv = lvOf(xp), stage = P.stage || 0, gate = PET_GATE[stage + 1];
   const gz = gate ? (gate.any || gate.all).map(z => ({ z, n: ZONE_NAME[z], ok: zoneDone(z), q: qProgZ(z) })) : [];
   const zoneOk = gate ? (gate.any ? gz.some(x => x.ok) : gz.every(x => x.ok)) : false;   // 最後一階還要看團隊擬真場次，只能在寵物小屋進化
   const can = !!gate && !gate.sims && xp >= gate.xp && zoneOk;
