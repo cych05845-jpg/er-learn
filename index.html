@@ -4787,8 +4787,8 @@ function rankPaint(r){
     </section>
     ${G.imp.length ? `<section class="panel rk-imp"><h3>📈 進步最多（跟自己上個月比）</h3><div>${G.imp.map((x, i) => `<span class="${x.me ? "me" : ""}"><b>${["🥇", "🥈", "🥉"][i]}</b>${esc(x.lab)}${x.me ? "（你）" : ""}<em>+${x.d}</em></span>`).join("")}</div></section>` : ""}
     <details class="panel rk-rule"><summary>計分與公開規則</summary>
-      <ul><li><b>第一次</b>通過一關 <b>${R.pass}</b> 分（每天最多計 ${R.dayMax} 關），重複闖同一關不加分，但每日目標和連續天數照算；當天有來 <b>${R.day}</b> 分；團隊擬真上場一場 <b>${R.sim}</b> 分。</li>
-        <li>寵物地圖、考試成績、擬真分數都不算分；排行榜不用 AI，也不列入考核。</li>
+      <ul><li><b>第一次</b>通過一關 <b>${R.pass}</b> 分（每天最多計 ${R.dayMax} 關），重複闖同一關不加分，但每日目標和連續天數照算；當天有來 <b>${R.day}</b> 分；${R.simDay ? `擬真做完一場 <b>${R.sim}</b> 分：隊伍出賽、班內練習、單人練習都算，要用員編登入、做滿 ${R.simMin} 分鐘，一天最多算 ${R.simDay} 場` : `團隊擬真<b>隊伍出賽</b>一場 <b>${R.sim}</b> 分`}。</li>
+        <li>寵物地圖、考試成績都不算分；擬真只算有沒有做完，不看表現；排行榜不用 AI，也不列入考核。</li>
         <li>全單位一組，只有前 ${R.top} 名和進步榜會顯示名（不含姓）；不想顯示可以改成匿名。</li>
         <li>試辦一個月，月底會請大家填 3 題匿名問卷，再決定要不要繼續。</li></ul>
       <label class="rk-anon"><input type="checkbox" id="rkAnon" ${anon ? "checked" : ""}> 我上榜時顯示「神秘學姊」，不顯示名字</label></details>`;
