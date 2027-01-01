@@ -9,7 +9,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=IBM+Plex+Mono:wght@500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=IBM+Plex+Mono:wght@500;600&display=swap" media="print" onload="this.media='all'">
 <style>
 [hidden]{display:none!important}
 /* Layout: phone-first single column; sticky app bar, zone colour as the big block, bottom tab bar inside a zone; TTAS level colours carry all meaning */
@@ -1172,6 +1172,7 @@ body.lcfull .lfig svg{max-height:46vh}
 .homl .qbanner{padding:9px 14px;gap:12px}.homl .qbanner .ill{width:36px!important;height:36px!important}.homl .qbanner b{font-size:16px}.homl .qbanner div>span{display:none}
 @media (max-width:379px){.homl .hallc{padding-inline:10px}.homl .rkc li{grid-template-columns:34px minmax(0,1fr);gap:0 6px;padding:5px 4px}.homl .rkc li .rkpet,.homl .rkc li>i{width:34px;height:34px}.homl .rkc li .rkpet i{font-size:16px;right:-5px}}
 @media (max-width:359px){.gcard{grid-template-columns:88px minmax(0,1fr)}.gcard .isa i{width:64px}}
+.hubnew{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));translate:-50% 0;z-index:60;border:0;border-radius:99px;padding:12px 20px;min-height:46px;font:inherit;font-size:15.5px;font-weight:800;background:#E0A526;color:#2A1D05;box-shadow:0 10px 26px -8px rgba(0,0,0,.5);white-space:nowrap}
 .qlinks{display:none}
 @media (min-width:1100px){.qlinks{display:grid;gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px;box-shadow:var(--shadow)}
   .qlinks h3{margin:2px 6px 4px;font-size:15px}
@@ -1717,14 +1718,17 @@ let WORKS = [
 // 公告由帳號中心管理：有「學習站・發公告」權限的人在 #bmanage 發佈。讀不到時用 board.json，再不行用上面的內建內容。
 const ACC = window.ACCOUNT || null;
 let ME = null, BOARD_SRC = "builtin", BOARD_STATIC = BOARD.slice();
-const canAnnounce = () => !!(ME && ME.has);
+const canAnnounce = () => { if (ME) return !!ME.has; try { return !!(ACC && ACC.cachedUser() && localStorage.getItem("er-ann") === "1"); } catch (e) { return false; } };   // 只管按鈕顯不顯示，真正的權限由後端擋
+try { const c = JSON.parse(localStorage.getItem("er-board") || "null"); if (Array.isArray(c) && c.length) { BOARD = c; BOARD_SRC = "cache"; } } catch (e) {}
+const boardKeep = () => { try { localStorage.setItem("er-board", JSON.stringify(BOARD.slice(0, 60))); } catch (e) {} };
+const getJson = async f => { try { const r = await fetch(f, { cache: "no-store" }); if (r.ok) { const j = await r.json(); if (Array.isArray(j) && j.length) return j; } } catch (e) {} return null; };
 (async () => {
-  for (const [f, set] of [["board.json", v => { BOARD_STATIC = v; if (BOARD_SRC !== "center") { BOARD = v; BOARD_SRC = "json"; } }], ["works.json", v => WORKS = v]]) {
-    try { const r = await fetch(f, { cache: "no-store" }); if (r.ok) { const j = await r.json(); if (Array.isArray(j) && j.length) set(j); } } catch (e) {}
-  }
+  const w = getJson("works.json"), c = ACC ? ACC.api("boardList").catch(() => null) : null, j = await getJson("board.json");
+  if (j) { BOARD_STATIC = j; if (BOARD_SRC === "builtin") { BOARD = j; BOARD_SRC = "json"; } }
   PIN_RDY = true; if (route === "home") topPaint();
-  if (ACC) try { const r = await ACC.api("boardList"); if (r.ok && r.items.length) { BOARD = r.items; BOARD_SRC = "center"; } } catch (e) {}
-  if (["home", "news", "works"].includes(route)) render();
+  const wj = await w; if (wj) WORKS = wj;
+  const r = await c; if (r && r.ok && r.items && r.items.length) { BOARD = r.items; BOARD_SRC = "center"; boardKeep(); } else if (j && BOARD_SRC === "cache" && r && r.ok) { BOARD = j; BOARD_SRC = "json"; }
+  if (["home", "news", "works"].includes(route)) softRender();
 })();
 /* 登入狀態：在帳號中心登入一次，學習站就認得你 */
 function paintAcct(){
@@ -1737,9 +1741,9 @@ function paintAcct(){
 (async () => {
   if (!ACC) return paintAcct();
   paintAcct();
-  try { ME = await ACC.optional("hub.announce"); } catch (e) {}
+  try { ME = await ACC.optional("hub.announce"); localStorage.setItem("er-ann", ME && ME.has ? "1" : "0"); } catch (e) {}
   paintAcct(); syncPull();
-  if (["home", "news", "acct", "bmanage"].includes(route)) render();
+  if (["home", "news", "acct", "bmanage"].includes(route)) softRender();
 })();
 const today = () => { const n = new Date(), p = x => String(x).padStart(2, "0"); return `${n.getFullYear()}-${p(n.getMonth()+1)}-${p(n.getDate())}`; };
 const linkify = s => esc(s).replace(/https?:\/\/[^\s<]+/g, u => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
@@ -1761,7 +1765,7 @@ const ZONE_Q = { treat: "c", obs: "o", peds: "p", resus: "r", triage: "t", leade
 function qProg(z){ const { Z, st } = questState(z); const n = Z.stages.filter((_, i) => st[i]).length; return { n, tot: Z.stages.length, stars: Object.values(st).reduce((a, b) => a + b, 0) }; }
 function todayCard(){   // 問候＋今天過幾關＋下一關，併成一張
   const { t, streak, week } = dailyStat(), lq = store.get("lastq", null), m = medalState(), n = Object.values(m).filter(Boolean).length;
-  return `<section class="tday"><div class="d1"><h2>${ME ? esc(given(ME.name)) + "，" : ""}${greet()}</h2><time>${hiDate()}</time><a class="tmed" href="#badges" aria-label="我的勳章 ${n} / ${Object.keys(m).length}">${medalArt(n ? 3 : 0, "works", 26)}<span><b>${n}</b> / ${Object.keys(m).length}</span></a></div>
+  return `<section class="tday"><div class="d1"><h2>${(u => u ? esc(given(u.name)) + "，" : "")(syncUser())}${greet()}</h2><time>${hiDate()}</time><a class="tmed" href="#badges" aria-label="我的勳章 ${n} / ${Object.keys(m).length}">${medalArt(n ? 3 : 0, "works", 26)}<span><b>${n}</b> / ${Object.keys(m).length}</span></a></div>
     <div class="d2"><div class="week" aria-label="最近 7 天">${week.map(d => `<span class="${d.n ? "on" : ""} ${d.today ? "now" : ""}" title="${d.k}：過 ${d.n} 關"><i>${d.n || ""}</i>${d.today ? "今" : d.w}</span>`).join("")}</div>
       <div class="chips">${t.pass >= DAY_GOAL ? `<span class="tdone">今天已達成</span>` : `<span class="streak">今天還差 1 關</span>`}${streak > 1 ? `<span class="streak">連續 ${streak} 天</span>` : ""}</div></div>
     <div class="d3">${nextStageHTML(lq).replace("闖關地圖", "").replace(/第 (\d+) \/ (\d+) 關/, "$1 / $2")}<a class="btn tgo" href="#${lq ? lq + "quest" : "quest"}">${t.pass >= DAY_GOAL ? "再闖一關" : lq ? "繼續闖關" : "去闖關"} →</a></div></section>`;
@@ -1779,7 +1783,10 @@ const given = n => { n = String(n || "").trim(); return n.length === 3 ? n.slice
 const cheer = () => ["忙了一整班，記得先喝口水。", "今天也謝謝你守護急診。", "學一點就好，慢慢來。", "累了就去遊戲區喘口氣。", "有不懂的，隨時問學長姐。"][Math.floor(Date.now() / 864e5) % 5];
 /* ---------- 首頁最上面：置頂公告 → 按「知道了」→ 個人排行榜 ----------
    公告標籤填「置頂」就會掛在這裡，滿 14 天自動收起。只記在這台裝置有沒有按過，不回傳、不做已讀名單。 */
-let PIN_RDY = false;
+let PIN_RDY = BOARD_SRC === "cache", HOME_SIG = "";
+const sigOf = h => h.replace(/(["'(#])s\d+/g, "$1");   // 圖的編號每次不同，比對前拿掉
+/* 背景資料回來時用這個：首頁內容沒變就不重畫，變了也不閃、不跳回最上面 */
+function softRender(){ if (route === "home" && document.querySelector("#view .homtop")) home(true); else render(); }
 const pinKey = n => n.d + "|" + n.t, pinLS = (k, v) => { try { return v === undefined ? localStorage.getItem(k) : localStorage.setItem(k, v); } catch (e) { return null; } };
 function pinned(){
   const lim = new Date(Date.now() - 14 * 864e5), p = x => String(x).padStart(2, "0"), min = `${lim.getFullYear()}-${p(lim.getMonth() + 1)}-${p(lim.getDate())}`;
@@ -1802,13 +1809,13 @@ function pinCard(n){
     <div class="pr"><button class="btn" data-pin="ok">知道了，看排行榜</button>${href ? `<a class="btn ghost" href="${esc(href)}" ${n.go || own ? "" : 'target="_blank" rel="noopener"'}>${own ? "去玩" : "前往"}</a>` : ""}</div></section>`;
 }
 const topHTML = cls => { if (!PIN_RDY) return `<div class="rkc" aria-hidden="true"><div class="rkh">&nbsp;</div><p>&nbsp;</p></div>`; const n = pinned(); return n ? pinCard(n) : rkCard(cls) + hallCard(); };
-function topPaint(cls){ const e = $("topSlot"); if (!e) return; e.innerHTML = topHTML(cls); if (PIN_RDY) rkFill(); }
+function topPaint(cls){ const e = $("topSlot"); if (!e) return; const h = topHTML(cls), s = sigOf(h); if (e._s === s) return; e._s = s; e.innerHTML = h; }
 let RK_BUSY = 0;
 const rkPut = r => { RK.data.now = r; pinLS("er-rk", JSON.stringify({ id: uidOf(syncUser()), at: Date.now(), r })); };
 async function rkFill(){
   const u = syncUser(), o = rkGet(); if (!u || !BK_API() || RK_BUSY || (o && Date.now() - o.at < 3e5)) return;
   RK_BUSY = 1; let r = null; try { r = await bkApi("hubBoard", { month: "" }); } catch (e) {} RK_BUSY = 0;
-  const e = $("topSlot"); if (r && r.ok) { rkPut(r); if (e && !e.querySelector(".pinc")) e.innerHTML = rkCard() + hallCard(); }
+  const e = $("topSlot"); if (r && r.ok) { rkPut(r); if (PIN_RDY) topPaint(); }
   else if (!o && e && e.querySelector(".rkc p")) e.querySelector(".rkc p").textContent = "現在讀不到，點進去再試一次。";
 }
 const hush = () => { try { speechSynthesis.cancel(); } catch (e) {} };
@@ -1821,10 +1828,10 @@ document.addEventListener("click", e => {
   const set = on => { b.setAttribute("aria-pressed", on); b.textContent = on ? "■ 停止" : "🔊 聽公告"; }; say.onend = say.onerror = () => set(false); set(true); speechSynthesis.speak(say);
 });
 addEventListener("hashchange", hush); addEventListener("pagehide", hush);
-function home(){
+function home(soft){
   setBar(innerWidth >= 1100 ? "首頁" : "嘉基急診學習站", "急診各區訓練", null);
   const pg = pgyProgress();
-  $("view").innerHTML = `<div class="homtop"><div class="homl"><div id="topSlot">${topHTML()}</div>
+  const h = `<div class="homtop"><div class="homl"><div id="topSlot"></div>
     ${todayCard()}
     ${gameCard()}
     ${typeof askBarHTML === "function" ? askBarHTML() : ""}
@@ -1846,8 +1853,9 @@ function home(){
       <a class="extra" href="${MOODLE}" target="_blank" rel="noopener"><div class="ill">${img("record")}</div><div><b>院內學習區 ↗</b><span>嘉基 e-Learning 數位學習平台</span></div></a>
     </div>
     <p class="foot">本站為急診部教育訓練之用，非正式醫療紀錄，也不取代臨床判斷。插圖 OpenMoji（CC BY-SA 4.0）。</p>`;
-  $("view").onclick = e => { const b = e.target.closest("[data-z]"); if (b) go(b.dataset.z); };
-  teamFill(); if (PIN_RDY) rkFill();
+  const sig = sigOf(h);
+  if (!(soft && sig === HOME_SIG)) { HOME_SIG = sig; $("view").innerHTML = h; $("view").onclick = e => { const b = e.target.closest("[data-z]"); if (b) go(b.dataset.z); }; }
+  topPaint(); teamFill(); rkFill();
 }
 /* ---------- 首頁：團隊賽卡片（排行榜／我的隊伍，資料來自後端，5 分鐘快取） ---------- */
 const TC_STORY = ["春節守夜", "梅雨與腸病毒", "夏日熱浪", "寒冬守護戰"];
@@ -2188,7 +2196,7 @@ async function syncPull(){
     keys.forEach(k => { if (k.startsWith("__")) return; const m = hubMerge(k, local[k], cloud[k]); if (JSON.stringify(m) !== JSON.stringify(local[k])) { store.set(k, m); changed = true; } });
     markFirsts("0");   // 雲端帶下來、但沒有登記過的關卡：視為以前就通過
     SYNC.skip = 0; SYNC.pulled = 1;
-    if (changed && typeof render === "function") { try { render(); } catch (e) {} }
+    if (changed && typeof render === "function") { try { softRender(); } catch (e) {} }
     if (JSON.stringify(cloud) !== JSON.stringify(hubAll())) syncPush(true);
   } catch (e) {} finally { SYNC.busy = 0; SYNC.skip = 0; }
 }
@@ -5747,7 +5755,14 @@ function handout(){
 
 markFirsts("0");   // 開站時：以前就通過、還沒登記的關卡，登記成「以前」，之後重複闖不會被當成第一次
 render();
-if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
+if ("serviceWorker" in navigator && location.protocol === "https:") {
+  let used = false; ["pointerdown", "keydown", "wheel", "touchmove"].forEach(t => addEventListener(t, () => { used = true; }, { once: true, passive: true }));
+  navigator.serviceWorker.addEventListener("message", e => { if (!e.data || e.data.t !== "hub-new") return;
+    let last = 0; try { last = +sessionStorage.getItem("hub-up") || 0; } catch (x) {}
+    if (!used && route === "home" && Date.now() - last > 6e4) { try { sessionStorage.setItem("hub-up", Date.now()); } catch (x) {} location.reload(); return; }
+    if (document.getElementById("hubNew")) return; const b = document.createElement("button"); b.id = "hubNew"; b.className = "hubnew"; b.textContent = "✨ 有新版，點一下更新"; b.onclick = () => location.reload(); document.body.appendChild(b); });
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+}
 </script>
 
 </body>
