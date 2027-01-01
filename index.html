@@ -1141,6 +1141,11 @@ body.lcfull .lfig svg{max-height:46vh}
 .climb b{font-size:17px}.climb small{display:block;font-size:14px;color:var(--ink-2)}.stp{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin-top:6px}.stp i{height:8px;border-radius:9px;background:var(--line)}.stp i.on{background:linear-gradient(90deg,#E3AE3B,#F5C518)}
 .hgo{display:grid;gap:12px}.hgo h3{font-size:17px}.hgo div.r{display:grid;gap:5px}.hgo .r p{display:flex;justify-content:space-between;gap:8px;margin:0;font-size:15.5px}.hgo .r p b{white-space:nowrap}.hgo .hbar{height:10px;border-radius:9px;background:var(--surface-2);overflow:hidden}.hgo .hbar i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#E3AE3B,#F5C518)}.hgo .r small{color:var(--ink-2);font-size:14px;line-height:1.55}
 .hgo a{color:inherit;font-weight:700}
+.rkc li .rkpet{position:relative;display:block;width:60px;height:60px}.rkc .rkpet>span{display:grid;place-items:center;width:100%;height:100%}.rkc .rkpet>span>*{width:100%;height:100%;object-fit:contain}.rkc li .rkpet i{position:absolute;right:-12px;bottom:-5px;font-size:23px;line-height:1;filter:drop-shadow(0 1px 2px rgba(0,0,0,.45))}
+.rkc li small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;line-height:1.35;color:var(--ink-2)}
+.pn{font-style:normal;font-size:14px;font-weight:700;padding:1px 10px;border-radius:99px}.hall .pn{font-size:15px;color:#FFE9AE;background:rgba(255,216,107,.16)}.hall li.first .pn{font-size:17px}.climb .pn{margin-left:8px;color:var(--ink);background:color-mix(in oklab,#E3AE3B 26%,var(--surface));display:inline-block}
+.rk-list .rkn{display:flex;align-items:center;gap:8px;min-width:0}.rk-list .rkp{flex:none;width:42px;height:42px;display:grid;place-items:center}.rk-list .rkp>*{width:100%;height:100%;object-fit:contain}.rk-list .rkn small{display:block;font-size:14px;font-weight:400}
+.hall li{text-align:center}.hall li:not(.first) .tt i{display:block;margin:0}.rkc li{align-content:start}.rkc li>i{min-height:60px;display:grid;place-items:center;font-size:30px}
 .qlinks{display:none}
 @media (min-width:1100px){.qlinks{display:grid;gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px;box-shadow:var(--shadow)}
   .qlinks h3{margin:2px 6px 4px;font-size:15px}
@@ -1764,7 +1769,7 @@ function rkCard(cls){
   if (!syncUser()) return `<a class="rkc ${cls || ""}" href="#rank">${head("登入看")}<p>登入就看得到前 3 名，還有你自己的名次。</p></a>`;
   if (!o) return `<a class="rkc ${cls || ""}" href="#rank">${head("看全部")}<p>讀取中…</p></a>`;
   const G = o.r.groups.all || { top: [] }, me = o.r.me, L = G.top.slice(0, 3);
-  return `<a class="rkc ${cls || ""}" href="#rank">${head("看全部")}${L.length ? `<ol>${L.map(x => `<li class="${x.me ? "me" : ""}"><i>${["🥇", "🥈", "🥉"][x.rank - 1] || x.rank}</i><b>${esc(x.lab)}${x.h ? "👑" : ""}</b><em>${x.pts.toLocaleString()} 分</em></li>`).join("")}</ol>` : ""}
+  return `<a class="rkc ${cls || ""}" href="#rank">${head("看全部")}${L.length ? `<ol>${L.map(x => `<li class="${x.me ? "me" : ""}">${rkPet(x)}<b>${esc(x.lab)}${x.h ? "👑" : ""}</b>${x.pn ? `<small>${esc(x.pn)}</small>` : ""}<em>${x.pts.toLocaleString()} 分</em></li>`).join("")}</ol>` : ""}
     <p>${me && me.days ? `你現在<b>第 ${me.rank} 名</b>，${me.pts.toLocaleString()} 分。${me.rank === 1 ? "守住第一名！" : me.gap ? `再 ${me.gap} 分就往前一名。` : "跟前一名同分，再闖一關就超越。"}` : L.length ? "你這個月還沒上榜，今天過一關就有名次。" : "這個月還沒有人上榜，第一名等你來拿。"}</p></a>`;
 }
 function pinCard(n){
@@ -4810,7 +4815,7 @@ function rankPaint(r){
       <select id="rkMon" aria-label="月份">${r.months.map(m => `<option value="${m}" ${m === r.month ? "selected" : ""}>${m.replace("-", " 年 ")} 月</option>`).join("")}</select></section>
     ${meCard}
     <section class="panel rk-board" style="--zz:var(--z-leader)"><div class="label">${mon(r.month)}前 ${R.top} 名・共 ${G.size} 人有紀錄</div>
-      ${G.top.length ? `<ol class="rk-list">${G.top.map(x => `<li class="${x.me ? "me" : ""} ${x.rank <= 3 ? "top" : ""}"><b>${medal(x.rank) || x.rank}</b><span>${esc(x.lab)}${x.h ? " 👑" : ""}${x.me ? "<i>你</i>" : ""}</span><small>${x.days} 天</small><em>${x.pts.toLocaleString()}</em></li>`).join("")}</ol>
+      ${G.top.length ? `<ol class="rk-list">${G.top.map(x => `<li class="${x.me ? "me" : ""} ${x.rank <= 3 ? "top" : ""}"><b>${medal(x.rank) || x.rank}</b><span class="rkn">${PET_SP[x.sp] ? `<span class="rkp" aria-hidden="true">${petArt(x.sp, x.st)}</span>` : ""}<span>${esc(x.lab)}${x.h ? " 👑" : ""}${x.me ? "<i>你</i>" : ""}${x.pn ? `<small>${esc(x.pn)}</small>` : ""}</span></span><small>${x.days} 天</small><em>${x.pts.toLocaleString()}</em></li>`).join("")}</ol>
         <p class="hint">只公開前 ${R.top} 名；第 ${R.top + 1} 名以後不顯示名字。</p>` : `<p class="hint" style="margin:0">這個月還沒有人上榜，第一名等你來拿！</p>`}
     </section>
     ${G.imp.length ? `<section class="panel rk-imp"><h3>📈 進步最多（跟自己上個月比）</h3><div>${G.imp.map((x, i) => `<span class="${x.me ? "me" : ""}"><b>${["🥇", "🥈", "🥉"][i]}</b>${esc(x.lab)}${x.me ? "（你）" : ""}<em>+${x.d}</em></span>`).join("")}</div></section>` : ""}
@@ -4829,29 +4834,31 @@ function rankPaint(r){
    任一個終極稱號就永久留名；後端還沒更新時 hall 是空的，這一區整個不出現。 */
 const HALL_IC = { "最終進化": "🐾", "全區通關": "🗺️" }, hallIc = k => HALL_IC[k] || "📅";
 const hallArt = (sp, st) => PET_SP[sp] ? petArt(sp, st) : `<span style="font-size:60px;line-height:1.2;text-align:center">🏅</span>`;
+/* 每月榜前 3 名：寵物圖＋右下角獎牌；沒有寵物或匿名就只放獎牌 */
+const rkPet = x => { const m = ["🥇", "🥈", "🥉"][x.rank - 1] || x.rank; return PET_SP[x.sp] ? `<span class="rkpet"><span aria-hidden="true">${petArt(x.sp, x.st)}</span><i>${m}</i></span>` : `<i>${m}</i>`; };
 const rkSeg = r => r.hall ? `<nav class="rk-seg" aria-label="排行榜"><a href="#rank" aria-current="${route === "rank" ? "page" : "false"}">🏆 每月榜</a><a href="#hall" aria-current="${route === "hall" ? "page" : "false"}">👑 名人堂</a></nav>` : "";
 function hallCard(){
   const o = rkGet(), H = o && o.r.hall; if (!H) return "";
   const L = H.list, last = L.slice(-3).reverse();
-  return `<a class="hallc" href="#hall">${last.length ? `<span class="hp" aria-hidden="true">${last.map(x => hallArt(x.sp, x.st)).join("")}</span>` : ""}<span class="ht"><b>👑 名人堂</b><span>${!L.length ? "還沒有人留名，第 1 位等你。" : L.length === 1 ? `${esc(L[0].lab)}・${L[0].t.map(t => esc(t.k)).join("＋")}` : `${last.map(x => esc(x.lab)).join("、")}${L.length > 3 ? ` 等 ${L.length} 人` : ""}已留名`}</span></span><span class="hg" aria-hidden="true">›</span></a>`;
+  return `<a class="hallc" href="#hall">${last.length ? `<span class="hp" aria-hidden="true">${last.map(x => hallArt(x.sp, x.st)).join("")}</span>` : ""}<span class="ht"><b>👑 名人堂</b><span>${!L.length ? "還沒有人留名，第 1 位等你。" : L.length === 1 ? `${esc(L[0].lab)}${L[0].pn ? `＆${esc(L[0].pn)}` : ""}・${L[0].t.map(t => esc(t.k)).join("＋")}` : `${last.map(x => esc(x.lab)).join("、")}${L.length > 3 ? ` 等 ${L.length} 人` : ""}已留名`}</span></span><span class="hg" aria-hidden="true">›</span></a>`;
 }
 function hallPaint(r){
   const v = $("view"), H = r.hall; if (!H) { go("rank"); return; }
   const R = H.rule, me = H.me || { z: 0, q: 0, days: 0, st: 0, xp: 0, sp: "" }, wait = Math.max(1, 3 - H.list.length);
   const stars = [...Array(14)].map((_, i) => `<i class="tw" style="left:${(i * 37 + 6) % 97}%;top:${(i * 23 + 4) % 90}%;animation-delay:${(i % 7) * .35}s"></i>`).join("");
   const gate = PET_GATE[me.st + 1];
-  const card = x => `<li class="${x.n === 1 ? "first" : ""} ${x.me ? "me" : ""}"><span class="no">第 ${x.n} 位</span><div class="art">${hallArt(x.sp, x.st)}</div><span class="ped"></span><b class="nm">${esc(x.lab)}${x.me ? "（你）" : ""}</b>${PET_SP[x.sp] ? `<small>${esc(PET_SP[x.sp].n)}・${esc(PET_SPstage(x.sp, x.st))}${x.xp ? `・Lv ${lvOf(x.xp)}` : ""}</small>` : ""}<div class="tt">${x.t.map(t => `<span>${hallIc(t.k)} ${esc(t.k)}${t.d ? `<i>${+t.d.slice(0, 4)}/${+t.d.slice(5, 7)}/${+t.d.slice(8, 10)}</i>` : ""}</span>`).join("")}</div></li>`;
+  const card = x => `<li class="${x.n === 1 ? "first" : ""} ${x.me ? "me" : ""}"><span class="no">第 ${x.n} 位</span><div class="art">${hallArt(x.sp, x.st)}</div><span class="ped"></span><b class="nm">${esc(x.lab)}${x.me ? "（你）" : ""}</b>${x.pn ? `<em class="pn">${esc(x.pn)}</em>` : ""}${PET_SP[x.sp] ? `<small>${esc(PET_SP[x.sp].n)}・${esc(PET_SPstage(x.sp, x.st))}${x.xp ? `・Lv ${lvOf(x.xp)}` : ""}</small>` : ""}<div class="tt">${x.t.map(t => `<span>${hallIc(t.k)} ${esc(t.k)}${t.d ? `<i>${+t.d.slice(0, 4)}/${+t.d.slice(5, 7)}/${+t.d.slice(8, 10)}</i>` : ""}</span>`).join("")}</div></li>`;
   const bar = (ic, n, a, b, unit, tip) => `<div class="r"><p><span>${ic} ${n}</span><b>${a >= b ? "✓ 完成" : `${a} / ${b} ${unit}`}</b></p><div class="hbar"><i style="width:${Math.min(100, a / b * 100)}%"></i></div>${a < b && tip ? `<small>${tip}</small>` : ""}</div>`;
   const lack = MEDAL_Q.filter(q => { const p = qProg(q[0]); return p.n < p.tot; }).map(q => q[1]), zn = Math.max(me.z, MEDAL_Q.length - lack.length);
   v.innerHTML = `${petSyncHTML()}${rkSeg(r)}
     <section class="hall">${stars}<h2>👑 名人堂</h2><p class="hs">走到終點的人，名字永遠留在這裡。每月榜歸零，這裡不會。</p>
       <ol>${H.list.map(card).join("")}${[...Array(wait)].map((_, i) => `<li class="wait ${!H.list.length && !i ? "first" : ""}"><span class="no">第 ${H.list.length + i + 1} 位</span><div class="art" aria-hidden="true">${hallArt(PET_ORDER[(H.list.length + i) % PET_ORDER.length], 7)}</div><span class="ped"></span><b class="nm">等你</b></li>`).join("")}</ol></section>
-    ${H.climb.length ? `<section class="panel"><h3>🧗 攀登榜・寵物進化前 3 名</h3><p class="hint" style="margin:4px 0 0">還沒進名人堂的人裡，走得最遠的 3 位。</p><ol class="climb">${H.climb.map(x => `<li class="${x.me ? "me" : ""}"><i>${["🥇", "🥈", "🥉"][x.rank - 1]}</i><div class="art">${hallArt(x.sp, x.st)}</div><div><b>${esc(x.lab)}${x.me ? "（你）" : ""}</b><small>${esc(PET_SPstage(x.sp, x.st))}・Lv ${lvOf(x.xp)}・過 ${x.q} 關</small><div class="stp" role="img" aria-label="8 階中的第 ${x.st + 1} 階">${[...Array(8)].map((_, i) => `<i class="${i <= x.st ? "on" : ""}"></i>`).join("")}</div></div></li>`).join("")}</ol>${!me.in && me.rank > 3 ? `<p class="hint" style="margin:10px 0 0">你目前在攀登榜第 ${me.rank} 位，共 ${me.size} 人。</p>` : ""}</section>` : ""}
+    ${H.climb.length ? `<section class="panel"><h3>🧗 攀登榜・寵物進化前 3 名</h3><p class="hint" style="margin:4px 0 0">還沒進名人堂的人裡，走得最遠的 3 位。</p><ol class="climb">${H.climb.map(x => `<li class="${x.me ? "me" : ""}"><i>${["🥇", "🥈", "🥉"][x.rank - 1]}</i><div class="art">${hallArt(x.sp, x.st)}</div><div><b>${esc(x.lab)}${x.me ? "（你）" : ""}</b>${x.pn ? `<em class="pn">${esc(x.pn)}</em>` : ""}<small>${esc(PET_SPstage(x.sp, x.st))}・Lv ${lvOf(x.xp)}・過 ${x.q} 關</small><div class="stp" role="img" aria-label="8 階中的第 ${x.st + 1} 階">${[...Array(8)].map((_, i) => `<i class="${i <= x.st ? "on" : ""}"></i>`).join("")}</div></div></li>`).join("")}</ol>${!me.in && me.rank > 3 ? `<p class="hint" style="margin:10px 0 0">你目前在攀登榜第 ${me.rank} 位，共 ${me.size} 人。</p>` : ""}</section>` : ""}
     <section class="panel hgo"><div><h3>${me.in ? "你的終極稱號" : "我離名人堂還有多遠？"}</h3><p class="hint" style="margin:4px 0 0">三條路，走完<b>任何一條</b>就留名。</p></div>
       ${bar("🐾", "最終進化", me.sp ? me.st + 1 : 0, R.stage, "階", !me.sp ? `還沒領養寵物，<a href="#pet">先去領一隻</a>。` : gate ? `下一階「${esc(PET_SPstage(me.sp, me.st + 1))}」：${esc(gate.txt)}，經驗 ${gate.xp}${me.xp >= gate.xp ? "（已達到）" : ""}。` : "")}
       ${bar("🗺️", "全區通關", zn, R.zones, "區", lack.length && MEDAL_Q.length - lack.length >= me.z ? `還沒全過：${lack.join("、")}。` : "")}
       ${bar("📅", `學習滿 ${R.days} 天`, me.days, R.days, "天", "不用連續，當天有闖關就算一天。")}</section>
-    <details class="panel rk-rule"><summary>名人堂規則</summary><ul><li>只看<b>有沒有走到</b>，不比分數、不看考試與擬真表現，不列入考核，也不用 AI。</li><li>先到先留名。之後增加新關卡、換寵物，都不會被拿掉。</li><li>名人堂的人在每月榜上，名字旁邊會有 👑。</li><li>只顯示名（不含姓）。不想顯示的人，到每月榜最下面勾「神秘學姊」，這裡也會一起改。</li></ul></details>`;
+    <details class="panel rk-rule"><summary>名人堂規則</summary><ul><li>只看<b>有沒有走到</b>，不比分數、不看考試與擬真表現，不列入考核，也不用 AI。</li><li>先到先留名。之後增加新關卡、換寵物，都不會被拿掉。</li><li>名人堂的人在每月榜上，名字旁邊會有 👑。</li><li>只顯示名（不含姓）和寵物的名字。不想顯示的人，到每月榜最下面勾「神秘學姊」，這裡也會一起改，寵物名字也會藏起來。</li></ul></details>`;
   v.onclick = null; v.onchange = null;
 }
 
