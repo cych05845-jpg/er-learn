@@ -1802,12 +1802,13 @@ function pinCard(n){
     <div class="pr"><button class="btn" data-pin="ok">知道了，看排行榜</button>${href ? `<a class="btn ghost" href="${esc(href)}" ${n.go || own ? "" : 'target="_blank" rel="noopener"'}>${own ? "去玩" : "前往"}</a>` : ""}</div></section>`;
 }
 const topHTML = cls => { if (!PIN_RDY) return `<div class="rkc" aria-hidden="true"><div class="rkh">&nbsp;</div><p>&nbsp;</p></div>`; const n = pinned(); return n ? pinCard(n) : rkCard(cls) + hallCard(); };
-function topPaint(cls){ const e = $("topSlot"); if (!e) return; e.innerHTML = topHTML(cls); if (PIN_RDY && !e.querySelector(".pinc")) rkFill(); }
+function topPaint(cls){ const e = $("topSlot"); if (!e) return; e.innerHTML = topHTML(cls); if (PIN_RDY) rkFill(); }
 let RK_BUSY = 0;
+const rkPut = r => { RK.data.now = r; pinLS("er-rk", JSON.stringify({ id: uidOf(syncUser()), at: Date.now(), r })); };
 async function rkFill(){
   const u = syncUser(), o = rkGet(); if (!u || !BK_API() || RK_BUSY || (o && Date.now() - o.at < 3e5)) return;
   RK_BUSY = 1; let r = null; try { r = await bkApi("hubBoard", { month: "" }); } catch (e) {} RK_BUSY = 0;
-  const e = $("topSlot"); if (r && r.ok) { pinLS("er-rk", JSON.stringify({ id: uidOf(u), at: Date.now(), r: { month: r.month, groups: { all: { top: ((r.groups.all || {}).top || []).slice(0, 3) } }, me: r.me, hall: r.hall } })); if (e && !e.querySelector(".pinc")) e.innerHTML = rkCard() + hallCard(); }
+  const e = $("topSlot"); if (r && r.ok) { rkPut(r); if (e && !e.querySelector(".pinc")) e.innerHTML = rkCard() + hallCard(); }
   else if (!o && e && e.querySelector(".rkc p")) e.querySelector(".rkc p").textContent = "現在讀不到，點進去再試一次。";
 }
 const hush = () => { try { speechSynthesis.cancel(); } catch (e) {} };
@@ -1846,7 +1847,7 @@ function home(){
     </div>
     <p class="foot">本站為急診部教育訓練之用，非正式醫療紀錄，也不取代臨床判斷。插圖 OpenMoji（CC BY-SA 4.0）。</p>`;
   $("view").onclick = e => { const b = e.target.closest("[data-z]"); if (b) go(b.dataset.z); };
-  teamFill(); if (PIN_RDY && !document.querySelector("#topSlot .pinc")) rkFill();
+  teamFill(); if (PIN_RDY) rkFill();
 }
 /* ---------- 首頁：團隊賽卡片（排行榜／我的隊伍，資料來自後端，5 分鐘快取） ---------- */
 const TC_STORY = ["春節守夜", "梅雨與腸病毒", "夏日熱浪", "寒冬守護戰"];
@@ -2193,7 +2194,7 @@ async function syncPull(){
 }
 function syncPush(now){
   if (!BK_API() || !syncUser() || !SYNC.pulled || ownGet() !== uidOf(syncUser())) return;
-  clearTimeout(SYNC.tm); SYNC.tm = setTimeout(async () => { const r = await bkApi("progPut", { data: JSON.stringify(hubPack()) }); if (r && r.ok) { SYNC.pushAt = Date.now(); SYNC.err = ""; } else { SYNC.err = (r && r.error) || "上傳失敗"; console.warn("進度同步失敗", SYNC.err); } if (route === "pet") { const el = $("petSync"); if (el) el.outerHTML = petSyncHTML(); } }, now ? 50 : 6000);
+  clearTimeout(SYNC.tm); SYNC.tm = setTimeout(async () => { SYNC.tm = 0; const r = await bkApi("progPut", { data: JSON.stringify(hubPack()) }); if (r && r.ok) { SYNC.pushAt = Date.now(); SYNC.err = ""; } else { SYNC.err = (r && r.error) || "上傳失敗"; console.warn("進度同步失敗", SYNC.err); } if (route === "pet") { const el = $("petSync"); if (el) el.outerHTML = petSyncHTML(); } }, now ? 50 : 6000);
 }
 (() => { const set0 = store.set; store.set = (k, v) => { set0.call(store, k, v); if (!SYNC.skip) syncPush(); }; })();
 addEventListener("pagehide", () => { if (SYNC.tm && navigator.sendBeacon && BK_API() && syncUser() && SYNC.pulled && ownGet() === uidOf(syncUser())) { clearTimeout(SYNC.tm); const t = ACC && ACC.token && ACC.token(); try { navigator.sendBeacon(BK_API(), new Blob([JSON.stringify({ action: "progPut", token: t, data: JSON.stringify(hubPack()) })], { type: "text/plain" })); } catch (e) {} } });
@@ -4803,12 +4804,15 @@ async function rankPage(){
   if (!BK_API()) { v.innerHTML = `<section class="panel"><p class="hint" style="margin:0">學習站還沒設定後端，暫時看不到排行榜。</p></section>`; return; }
   if (!u) { v.innerHTML = `<section class="panel stack"><b>登入後才看得到排行榜</b><p class="hint" style="margin:0">排行榜用你的雲端學習紀錄計分，請先用員編登入。</p><div class="row"><button class="btn" data-rk="login">用員編登入</button></div></section>`;
     v.onclick = e => { if (e.target.closest("[data-rk=login]") && ACC) ACC.goLogin(); }; return; }
-  if (SYNC.tm) { clearTimeout(SYNC.tm); SYNC.tm = 0; try { await bkApi("progPut", { data: JSON.stringify(hubPack()) }); } catch (e) {} }
   if (route === "hall") RK.m = "";
-  const key = RK.m || "now", old = RK.data[key];
+  const key = RK.m || "now", sv = key === "now" ? rkGet() : null, old = (sv && sv.r.rule && sv.r.months ? sv.r : null) || (key === "now" ? null : RK.data[key]);
+  const dirty = !!SYNC.tm, put = () => { clearTimeout(SYNC.tm); SYNC.tm = 0; return bkApi("progPut", { data: JSON.stringify(hubPack()) }).catch(() => 0); };
   if (old) rankPaint(old); else v.innerHTML = `<div class="skel"><i></i><i></i><i></i></div><p class="hint">讀取排行榜…</p>`;
-  const r = await bkApi("hubBoard", { month: RK.m });
-  if (route !== "rank" && route !== "hall") return;
+  if (old && !dirty && (key !== "now" || Date.now() - sv.at < 6e4)) return;   // 剛讀過，不用再問
+  if (dirty) { const w = put(); if (old) await w; }   // 畫面已經有了才等上傳；沒有的話先讓榜單出來
+  const r = await bkApi("hubBoard", { month: RK.m }), same = old && JSON.stringify(old) === JSON.stringify(r);
+  if (r && r.ok && key === "now") rkPut(r);
+  if ((route !== "rank" && route !== "hall") || (RK.m || "now") !== key || same) return;
   if (!r || !r.ok) { if (!old) v.innerHTML = `<section class="panel"><p class="hint" style="margin:0">${esc((r && r.error) || "讀取失敗")}${r && /未知的動作/.test(r.error || "") ? "（後端 Code.gs 需要更新到 2026.12.25 版）" : ""}</p></section>`; return; }
   RK.data[key] = r; rankPaint(r);
 }
@@ -4842,7 +4846,7 @@ function rankPaint(r){
       <label class="rk-anon"><input type="checkbox" id="rkAnon" ${anon ? "checked" : ""}> 我上榜時顯示「神秘學姊」，不顯示名字</label></details>`;
   v.onclick = null;
   v.onchange = e => { if (e.target.id === "rkMon") { RK.m = e.target.value === r.months[0] ? "" : e.target.value; rankPage(); }
-    if (e.target.id === "rkAnon") { store.set("lb-anon", e.target.checked); RK.data = {}; toast(e.target.checked ? "上榜時會顯示「神秘學姊」（約 5 分鐘內生效）" : "上榜時會顯示你的名（約 5 分鐘內生效）"); } };
+    if (e.target.id === "rkAnon") { store.set("lb-anon", e.target.checked); RK.data = {}; pinLS("er-rk", "null"); toast(e.target.checked ? "上榜時會顯示「神秘學姊」（約 5 分鐘內生效）" : "上榜時會顯示你的名（約 5 分鐘內生效）"); } };
 }
 
 /* ================= 名人堂（不歸零）：資料跟每月榜同一次回傳（hubBoard 的 hall） =================
@@ -4908,7 +4912,12 @@ function toast(msg, bad){
   x.textContent = msg; x.className = "hubtoast " + (bad ? "bad" : "ok"); x.hidden = false; clearTimeout(x._h); x._h = setTimeout(() => x.hidden = true, bad ? 5200 : 2800);
 }
 const BK_API = () => String((window.ER_CONFIG && window.ER_CONFIG.DRILL_API) || "").trim();
-async function bkApi(action, b){
+const BK_ONE = {};   // 只讀的動作：同一時間問同一件事，共用同一個回應
+function bkApi(action, b){
+  if (!/^(hubBoard|gameBoard|gameMe|progGet)$/.test(action)) return bkSend(action, b);
+  const k = action + JSON.stringify(b || {}); return BK_ONE[k] || (BK_ONE[k] = bkSend(action, b).finally(() => { delete BK_ONE[k]; }));
+}
+async function bkSend(action, b){
   const u = BK_API(); if (!u) return { ok: false, error: "學習站還沒設定後端網址（config.js 的 DRILL_API）" };
   b = Object.assign({}, b, { action }); if (!b.token && ACC && ACC.token) { const t = ACC.token(); if (t) b.token = t; }
   for (let k = 0; k < 2; k++) {
